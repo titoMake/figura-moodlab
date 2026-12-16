@@ -28,6 +28,63 @@
   #fallback[hidden] { display:none !important; }
   #fallback img { max-width:min(520px, 90%); height:auto; border-radius:12px; border:1px solid #232c3d; }
   #fallback p { max-width:34rem; color:#8fa0b8; }
+
+  /* --- Design-Tokens --- */
+  :root {
+    --bg:#0a0d13; --panel:#101522; --panel-2:#161c2b;
+    --line:rgba(130,160,210,.16); --line-strong:rgba(130,160,210,.3);
+    --text:#e8edf6; --text-soft:#a8b6cc; --text-faint:#7d8ca6;
+    --accent:#7c5cff; --accent-2:#8c72ff; --accent-soft:rgba(124,92,255,.16);
+    --accent-text:#d9d2ff;
+    --radius:14px; --radius-s:10px;
+  }
+
+  #side { background:linear-gradient(180deg,#101522 0%, var(--bg) 120%);
+    display:flex; flex-direction:column; gap:18px; overflow-y:auto; }
+  .brand { display:flex; align-items:center; gap:12px; }
+  .brand .mark { width:38px; height:38px; fill:none; stroke:var(--accent); stroke-width:1.7;
+    stroke-linecap:round; stroke-linejoin:round; background:var(--accent-soft); border-radius:11px; padding:8px; box-sizing:border-box; }
+  .brand h1 { margin:0; font-size:15px; letter-spacing:.12em; text-transform:uppercase; }
+  .brand .sub { margin:3px 0 0; font-size:11px; color:var(--text-faint); letter-spacing:.06em; }
+
+  .rack { background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:14px; }
+  .rack-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+  .rack-head h2 { margin:0; font-size:11px; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--text-faint); font-weight:600; }
+  .tag { font-size:10px; letter-spacing:.12em; text-transform:uppercase;
+    color:var(--accent-text); background:var(--accent-soft); border:1px solid var(--line); border-radius:999px; padding:3px 9px; }
+
+  .transport { display:flex; gap:8px; margin-bottom:14px; }
+  .btn { flex:1 1 0; margin:0; padding:9px 14px; border-radius:var(--radius-s);
+    border:1px solid var(--line-strong); background:var(--panel-2); color:var(--text);
+    cursor:pointer; font-weight:600; letter-spacing:.02em;
+    transition:background .15s ease, border-color .15s ease, transform .15s ease; }
+  .btn:hover { background:#1d2537; transform:translateY(-1px); }
+  .btn:active { transform:translateY(0); }
+  .btn.primary { background:var(--accent); border-color:transparent; color:#fff; }
+  .btn.primary:hover { background:var(--accent-2); }
+
+  label { display:flex; align-items:baseline; justify-content:space-between;
+    margin:10px 0 6px; color:var(--text-faint); font-size:11px; letter-spacing:.08em; text-transform:uppercase; }
+  .read { color:var(--text-soft); font-variant-numeric:tabular-nums; font-size:11px; letter-spacing:.04em; text-transform:none; }
+  input[type=range] { width:100%; appearance:none; height:4px; border-radius:999px;
+    background:var(--line-strong); outline-offset:6px; cursor:pointer; }
+  input[type=range]::-webkit-slider-thumb { appearance:none; width:15px; height:15px; border-radius:50%;
+    background:var(--accent); border:2px solid var(--bg); cursor:grab; }
+  input[type=range]::-moz-range-thumb { width:15px; height:15px; border-radius:50%;
+    background:var(--accent); border:2px solid var(--bg); cursor:grab; }
+
+  .chips { max-height:300px; overflow-y:auto; margin-right:-6px; padding-right:6px; }
+  .chipgroup { margin-bottom:12px; }
+  .chipgroup h3 { margin:0 0 6px; font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--text-faint); }
+  .chiprow { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip { padding:6px 10px; border-radius:999px; border:1px solid var(--line); background:transparent;
+    color:var(--text-soft); cursor:pointer; font-size:11px; letter-spacing:.02em;
+    transition:background .15s ease, color .15s ease, border-color .15s ease; }
+  .chip:hover { color:var(--text); border-color:var(--line-strong); background:var(--panel-2); }
+  .chip.is-active { background:var(--accent); border-color:transparent; color:#fff; font-weight:600; }
+
+  @media (prefers-reduced-motion: reduce) { .btn, .chip { transition:none; } }
   @media (max-width: 820px) {
     #wrap { flex-direction:column; }
     #side { flex:0 0 auto; width:100%; min-width:0; height:auto; max-height:44vh;
@@ -39,17 +96,36 @@
 </head>
 <body>
 <div id="wrap">
-  <aside id="side">
-    <h1>MoodLab · Figura-Avatar</h1>
-    <label for="anim">Animation</label>
-    <select id="anim"></select>
-    <label for="time">Zeit (s)</label>
-    <input id="time" type="range" min="0" max="7" step="0.0416" value="0">
-    <label for="speed">Tempo</label>
-    <input id="speed" type="range" min="0.1" max="1" step="0.05" value="0.5">
-    <button id="playBtn">Play</button><button id="pauseBtn">Pause / Pose</button>
-    <p class="hint">Zeit-Slider nach dem Play ziehen, um die Pose einzufrieren
-    (Play startet im Loop, Pause zeigt die eingestellte Zeit).</p>
+  <aside id="side" aria-label="Animations-Steuerung">
+    <header class="brand">
+      <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9" /><path d="M12 3v9l6 3" /></svg>
+      <div>
+        <h1>MoodLab</h1>
+        <p class="sub">Figura-Avatar · Live-Steuerung</p>
+      </div>
+    </header>
+
+    <section class="rack" aria-labelledby="t-transport">
+      <div class="rack-head"><h2 id="t-transport">Wiedergabe</h2><span id="loopTag" class="tag">Loop</span></div>
+      <div class="transport">
+        <button id="playBtn" class="btn primary">Play</button>
+        <button id="pauseBtn" class="btn">Pause / Pose</button>
+      </div>
+      <label for="time">Zeit &nbsp;<span class="read" id="timeVal">0.00 s</span></label>
+      <input id="time" type="range" min="0" max="7" step="0.0416" value="0">
+      <label for="speed">Tempo &nbsp;<span class="read" id="speedVal">0.50x</span></label>
+      <input id="speed" type="range" min="0.1" max="1" step="0.05" value="0.5">
+    </section>
+
+    <section class="rack" aria-labelledby="t-library">
+      <div class="rack-head"><h2 id="t-library">Animationen</h2></div>
+      <div id="chips" class="chips"></div>
+    </section>
+
+    <p class="hint">Drehen: über der Figur ziehen &nbsp;·&nbsp; Zoom: Scrollrad.
+    Animations-Chip drücken startet die Animation sofort live.
+    Zeit-Slider nach dem Play ziehen friert die Pose ein.</p>
+    <select id="anim" hidden></select>
   </aside>
   <canvas id="stage"></canvas>
   <div id="fallback" hidden>
@@ -282,6 +358,8 @@ for (const top of MODEL.outliner) walk(top, root, [0, 0, 0]);
 const animByName = {};
 for (const a of MODEL.animations) animByName[a.name] = a;
 window.__animNames = Object.keys(animByName);
+window.__animMeta = {};
+for (const [k, a] of Object.entries(animByName)) window.__animMeta[k] = { length: a.length, loop: a.loop };
 
 function evalChannel(kfs, time, channel) {
   const list = kfs.filter(k => k.channel === channel).sort((a, b) => a.time - b.time);
@@ -307,6 +385,8 @@ function evalChannel(kfs, time, channel) {
 function applyAnim(name, time) {
   const a = animByName[name];
   if (!a) return;
+  window.__currentTime = time;
+  window.__currentName = name;
   // Reset aller Gruppen auf Rest
   for (const uuid of Object.keys(groupObjs)) {
     const obj = groupObjs[uuid];
@@ -365,11 +445,11 @@ window.play = (name, onEnd) => {
   const a = animByName[name];
   if (!a) return;
   const dur = Math.max(a.length, 0.0001);
-  const speedMul = window.__speed || 1;
   const t0 = performance.now();
   const loop = a.loop === "loop";
   function step() {
-    const t = ((performance.now() - t0) / 1000 * speedMul) % (loop ? dur : dur);
+    const speedMul = window.__speed || 1;
+    const t = ((performance.now() - t0) / 1000 * speedMul) % dur;
     applyAnim(name, t);
     draw();
     if (!loop && (performance.now() - t0) / 1000 * speedMul >= dur) {
@@ -386,6 +466,43 @@ window.__show = (kind, on) => {
   root.traverse(o => { if (o.userData && o.userData.kind === kind) o.visible = on; });
   draw();
 };
+// ---------- Kamera-Orbit: Drag = Drehen, Wheel = Zoom ----------
+(() => {
+  let drag = null;
+  canvas.style.cursor = "grab";
+  canvas.style.touchAction = "none";
+  canvas.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    drag = { x: e.clientX, y: e.clientY, yaw: camState.yaw, pitch: camState.pitch };
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    canvas.style.cursor = "grabbing";
+  });
+  canvas.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    camState.yaw = drag.yaw - dx * 0.35;
+    camState.pitch = Math.max(-82, Math.min(82, drag.pitch + dy * 0.28));
+    placeCamera();
+    draw();
+    if (window.__onCamChange) window.__onCamChange();
+  });
+  const endDrag = (e) => {
+    if (!drag) return;
+    drag = null;
+    canvas.style.cursor = "grab";
+    try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+  };
+  canvas.addEventListener("pointerup", endDrag);
+  canvas.addEventListener("pointercancel", endDrag);
+  canvas.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    camState.dist = Math.max(18, Math.min(140, camState.dist * (1 + e.deltaY * 0.0012)));
+    placeCamera();
+    draw();
+    if (window.__onCamChange) window.__onCamChange();
+  }, { passive: false });
+})();
+
 sizeStage();
 placeCamera();
 applyAnim("idle", 0);
@@ -396,9 +513,74 @@ window.__ready = true;
 </script>
 <script>
 
-// ---------- UI ----------
 const $ = (s) => document.querySelector(s);
+// beliebige Anfangszuordnung: "Was soll bei Anklick sofort geschehen?"
+const PLAY_EARLY = 0.18; // kleine Vorlauf-Pufferzeit bis Loop-Start, damit nicht abrupt
+
+// --- Animations-Chips, nach Stimmung sortiert ---
+function groupOf(name) {
+  const n = name.toLowerCase();
+  if (n.includes("fear")) return "Angst";
+  if (n.includes("tense")) return "Angespannt";
+  if (n.includes("happy")) return "Fröhlich";
+  if (n.includes("annoy")) return "Genervt";
+  if (n.includes("exhaust")) return "Ausgelaugt";
+  if (n.includes("energy")) return "Energetisch";
+  return "Grundbewegung";
+}
+
+function buildChips() {
+  const wrap = $("#chips");
+  wrap.innerHTML = "";
+  const groups = {};
+  for (const n of window.__animNames) {
+    const g = groupOf(n);
+    (groups[g] = groups[g] || []).push(n);
+  }
+  const order = ["Grundbewegung", "Fröhlich", "Energetisch", "Angespannt", "Angst", "Genervt", "Ausgelaugt"];
+  for (const g of order) {
+    if (!groups[g]) continue;
+    const sec = document.createElement("section");
+    sec.className = "chipgroup";
+    const h = document.createElement("h3");
+    h.textContent = g;
+    sec.appendChild(h);
+    const row = document.createElement("div");
+    row.className = "chiprow";
+    for (const n of groups[g].sort()) {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "chip"; b.dataset.name = n; b.textContent = n;
+      b.addEventListener("click", () => selectAnim(n, true));
+      row.appendChild(b);
+    }
+    sec.appendChild(row);
+    wrap.appendChild(sec);
+  }
+}
+
+function setPlayingChip(name) {
+  for (const b of document.querySelectorAll(".chip")) {
+    b.classList.toggle("is-active", b.dataset.name === name);
+  }
+}
+
+function selectAnim(name, autoplay) {
+  $("#anim").value = name;
+  setPlayingChip(name);
+  if (autoplay) {
+    window.__speed = +$("#speed").value;
+    window.play(name, () => { $("#pauseBtn").textContent = "Pause / Pose"; });
+    $("#pauseBtn").textContent = "Pause";
+  } else {
+    window.seek(name, +$("#time").value);
+  }
+  const meta = window.__animMeta[name] || { length: 0, loop: "" };
+  $("#time").max = meta.length;
+  $("#loopTag").textContent = meta.loop === "loop" ? "Loop" : "Einmal";
+}
+
 function refresh() {
+  // fruehere Select-Listen jetzt als Chips
   const sel = $("#anim");
   sel.innerHTML = "";
   for (const n of window.__animNames) {
@@ -406,17 +588,48 @@ function refresh() {
     o.value = n; o.textContent = n;
     sel.appendChild(o);
   }
+  buildChips();
+  selectAnim("idle", true);
 }
+
 $("#playBtn").onclick = () => {
   const n = $("#anim").value;
   window.__speed = +$("#speed").value;
+  $("#pauseBtn").textContent = "Pause";
   window.play(n);
 };
 $("#pauseBtn").onclick = () => {
   const n = $("#anim").value;
   window.seek(n, +$("#time").value);
+  $("#pauseBtn").textContent = "Pause / Pose";
 };
+$("#time").addEventListener("input", () => {
+  const n = $("#anim").value;
+  window.seek(n, +$("#time").value);
+  $("#pauseBtn").textContent = "Pause / Pose";
+});
+$("#speed").addEventListener("input", () => {
+  window.__speed = +$("#speed").value;
+  $("#speedVal").textContent = (+$("#speed").value).toFixed(2) + "x";
+});
+setInterval(() => {
+  const t = window.__currentTime || 0;
+  const tv = $("#timeVal");
+  if (tv) tv.textContent = t.toFixed(2) + " s";
+  const ts = $("#time");
+  if (ts && document.activeElement !== ts) ts.value = Math.min(+ts.max || 7, t);
+}, 120);
 window.addEventListener("load", () => setTimeout(refresh, 300));
+setTimeout(() => {
+  const c = document.getElementById("stage");
+  let gl = null;
+  try { gl = c.getContext("webgl2") || c.getContext("webgl"); } catch (e) {}
+  if (!window.__ready || !gl) {
+    document.getElementById("fallback").hidden = false;
+    document.getElementById("fallback").style.display = "flex";
+    c.style.display = "none";
+  }
+}, 700);
 setTimeout(() => {
   const c = document.getElementById("stage");
   let gl = null;
