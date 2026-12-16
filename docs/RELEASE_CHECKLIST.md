@@ -1,0 +1,30 @@
+# Release-Checklist (Definition of Done, Mission 2 Abschnitt 17)
+
+- [ ] Sicherheits-Audit ohne High/Critical-Funde erfolgreich (BLOCKER 01)
+- [ ] GitHub CI vollstaendig erfolgreich (BLOCKER 01, CI Datei pruefen)
+- [ ] Web und MCP verwenden denselben Animation Core (BLOCKER 02)
+- [ ] Keine stillen Fallback-Implementierungen (BLOCKER 02)
+- [ ] Vollstaendiger 3D-Viewport vorhanden (BLOCKER 04)
+- [ ] Importierte Avatare korrekt dargestellt (BLOCKER 04 + Tests)
+- [ ] Modellteile visuell bearbeitbar (BLOCKER 04/Gizmos)
+- [ ] Neue Animationen erstellen moeglich (BLOCKER 03)
+- [ ] Keyframes vollstaendig bearbeitbar (BLOCKER 03)
+- [ ] Timeline und 3D-Vorschau synchron (BLOCKER 03+04)
+- [ ] Undo/Redo funktioniert (bereits Core-Level getestet, UI-Verdrahtung offen)
+- [ ] Projekte vollstaendig gespeichert/wiederhergestellt (projekte-Persistenz)
+- [ ] Web und MCP unterstuetzen dasselbe .moodlab.json-Format (BLOCKER 02)
+- [ ] 21 Originalanimationen verfuegbar (bereits, Rechteklarung: Daten stammen aus privatem Avatar-Kontext, nicht zur Weiterveroeffentlichung ohne Freigabe)
+- [ ] Echte visuelle Vorschauen funktionieren (BLOCKER 04)
+- [ ] Nutzbare .bbmodel-Downloads (Figura-Export)
+- [ ] Assistent wirklich im Editor integriert (Welle 3)
+- [ ] Bone-Mapping funktioniert
+- [ ] MCP-Workflow vollstaendig getestet
+- [ ] Verschachtelte Projektdaten validiert (Welle 3, MCP-Sicherheit)
+- [ ] Browser-End-to-End-Tests erfolgreich
+- [ ] Performance gemessen
+- [ ] Dokumentationswebsite gebaut/getestet
+- [ ] GitHub-Pages-Kompatibilitaet geprueft
+- [ ] Unabhaengiger Code-Review
+- [ ] Keine offenen kritischen Review-Befunde
+- [ ] Bekannte Einschraenkungen dokumentiert
+- [ ] Keine Kernfunktionen nur Platzhalter
