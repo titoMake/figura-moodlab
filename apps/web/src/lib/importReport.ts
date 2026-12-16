@@ -1,8 +1,10 @@
 import type { ImportReport } from './projectStore';
+import { classifyProject } from './projectDocument';
 
 const COUNT_KEYS = ['elements', 'groups', 'outliner', 'textures', 'animations', 'variable_placeholder_buttons'] as const;
 
 export type ImportKind =
+  | 'moodlab-project'
   | 'figura-model'
   | 'figura-animation-export'
   | 'figura-animation'
@@ -45,7 +47,12 @@ export function buildParsedImport(fileName: string, fileSize: number, data: unkn
   }
 
   let kind: ImportKind = 'unbekannt';
-  if (record.format === 'figura-animation' && record.animation) {
+  // Gemeinsames .moodlab.json-Schema (@moodlab/animation-core, schemaVersion 1).
+  const project = classifyProject(data);
+  if (project.ok) {
+    kind = 'moodlab-project';
+    animations = project.animationNames;
+  } else if (record.format === 'figura-animation' && record.animation) {
     kind = 'figura-animation-export';
   } else if (record.name && record.animators) {
     kind = 'figura-animation';
@@ -56,6 +63,7 @@ export function buildParsedImport(fileName: string, fileSize: number, data: unkn
   }
 
   const kindLabel: Record<ImportKind, string> = {
+    'moodlab-project': 'MoodLab-Projekt (.moodlab.json, schemaVersion 1)',
     'figura-model': 'Figura/Blockbench-Modell',
     'figura-animation-export': 'MoodLab Animations-Export',
     'figura-animation': 'Einzelne Figura-Animation',

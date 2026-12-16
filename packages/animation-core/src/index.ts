@@ -17,5 +17,8 @@ export * from './evaluate.js';
 export * from './generators.js';
 export * from './history.js';
 export * from './schema.js';
+export * from './clip-ops.js';
+export * from './procedural-presets.js';
+export * from './project-schema.js';
 export { deepClone } from './util.js';
 export { createUuidFactory, randomUuid, type UuidFactory } from './uuid.js';

@@ -916,3 +916,292 @@
   background: var(--ml-c-accent-soft);
   border: 1px solid var(--ml-c-accent-line);
 }
+
+/* ============================================================
+   Animations-Editor (BLOCKER 03)
+   Zweck: Timeline-Editor mit fester Bonespalte, scrollbarer Spur,
+   Playhead, Keyframe-Markern (Kanal-Farben wie die Legende),
+   Inspector-Panel und Transport-Leiste. Nur Tokens.
+   ============================================================ */
+
+.ml-editor__grid {
+  display: grid;
+  grid-template-columns: minmax(230px, 300px) 1fr;
+  gap: var(--ml-s-6);
+  align-items: start;
+}
+
+.ml-editor__side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ml-s-6);
+  min-width: 0;
+}
+
+.ml-editor__main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ml-s-6);
+  min-width: 0;
+}
+
+.ml-editor__col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ml-s-5);
+}
+
+.ml-editor__row {
+  display: flex;
+  gap: var(--ml-s-5);
+  align-items: flex-end;
+  flex-wrap: nowrap;
+}
+
+.ml-editor__row--wrap {
+  flex-wrap: wrap;
+  align-items: stretch;
+}
+
+.ml-editor__row .ml-field {
+  min-width: 0;
+  flex: 1 1 120px;
+}
+
+.ml-editor__inspector {
+  flex: 1 1 320px;
+  min-width: 280px;
+}
+
+/* ---------- Animationsliste ---------- */
+.ml-animlist {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ml-s-1);
+  max-height: 260px;
+  overflow-y: auto;
+  margin-bottom: var(--ml-s-5);
+}
+
+.ml-animlist__item {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--ml-s-4);
+  padding: var(--ml-s-2) var(--ml-s-4);
+  border: 1px solid transparent;
+  border-radius: var(--ml-r-sm);
+  background: transparent;
+  color: var(--ml-c-text-2);
+  font-size: var(--ml-t-sm);
+  cursor: pointer;
+  text-align: left;
+  transition: background var(--ml-dur-fast) var(--ml-ease);
+}
+
+.ml-animlist__item:hover {
+  background: var(--ml-c-ghost);
+}
+
+.ml-animlist__item[aria-current='true'] {
+  background: var(--ml-c-accent-soft);
+  border-color: var(--ml-c-accent-line);
+  color: var(--ml-c-text);
+}
+
+/* ---------- Transport ---------- */
+.ml-transport {
+  display: flex;
+  gap: var(--ml-s-4);
+  align-items: flex-end;
+  padding: var(--ml-s-2) 0;
+}
+
+.ml-transport__time {
+  font-size: var(--ml-t-md);
+  color: var(--ml-c-text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Editor-Timeline ---------- */
+.ml-etimeline {
+  border: 1px solid var(--ml-c-border);
+  border-radius: var(--ml-r-md);
+  background: var(--ml-c-surface-2);
+  overflow: hidden;
+}
+
+.ml-etimeline__scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.ml-etimeline__inner {
+  position: relative;
+  min-width: 100%;
+}
+
+.ml-etimeline__ruler {
+  position: relative;
+  height: 26px;
+  border-bottom: 1px solid var(--ml-c-border);
+  background: var(--ml-c-surface-3);
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+
+.ml-etimeline__tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--ml-c-border-strong);
+  opacity: 0.5;
+}
+
+.ml-etimeline__tick b {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  font-size: var(--ml-t-2xs);
+  font-weight: var(--ml-w-medium);
+  color: var(--ml-c-text-3);
+  font-family: var(--ml-font-mono);
+  white-space: nowrap;
+}
+
+.ml-etimeline__rows {
+  position: relative;
+  touch-action: none;
+  user-select: none;
+  cursor: crosshair;
+}
+
+.ml-etimeline__row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 30px;
+  border-bottom: 1px solid var(--ml-c-border);
+}
+
+.ml-etimeline__bone {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  flex: 0 0 120px;
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 var(--ml-s-4);
+  font-family: var(--ml-font-mono);
+  font-size: var(--ml-t-2xs);
+  color: var(--ml-c-text-2);
+  background: var(--ml-c-surface-2);
+  border-right: 1px solid var(--ml-c-border);
+  height: 100%;
+  line-height: 30px;
+}
+
+.ml-etimeline__lane {
+  position: relative;
+  flex: 1;
+  height: 100%;
+}
+
+.ml-etimeline__kf {
+  position: absolute;
+  top: 5px;
+  width: 11px;
+  height: 20px;
+  margin-left: -5px;
+  padding: 0;
+  border-radius: 2px;
+  border: 1px solid var(--ml-c-accent);
+  background: var(--ml-c-accent-soft);
+  cursor: grab;
+  touch-action: none;
+  transition: transform var(--ml-dur-fast) var(--ml-ease);
+}
+
+.ml-etimeline__kf[data-channel='position'] {
+  border-color: var(--ml-c-text-3);
+  background: var(--ml-c-surface-3);
+}
+
+.ml-etimeline__kf[data-channel='scale'] {
+  border-color: var(--ml-c-accent-line);
+  background: transparent;
+}
+
+.ml-etimeline__kf:hover {
+  transform: scaleY(1.2);
+}
+
+.ml-etimeline__kf[aria-pressed='true'] {
+  background: var(--ml-c-accent);
+  border-color: var(--ml-c-accent-hover);
+  transform: scaleY(1.25);
+  z-index: 3;
+}
+
+.ml-etimeline__playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ml-c-danger);
+  z-index: 4;
+  pointer-events: none;
+}
+
+.ml-etimeline__playhead-cap {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  padding: 1px var(--ml-s-2);
+  border-radius: var(--ml-r-xs);
+  background: var(--ml-c-danger);
+  color: var(--ml-c-on-accent);
+  font-family: var(--ml-font-mono);
+  font-size: var(--ml-t-2xs);
+  white-space: nowrap;
+}
+
+.ml-etimeline + .ml-timeline__legend {
+  flex-wrap: wrap;
+}
+
+/* ---------- Tastenkuerzel-Hilfe ---------- */
+.ml-shortcuts {
+  font-size: var(--ml-t-sm);
+  color: var(--ml-c-text-2);
+}
+
+.ml-shortcuts summary {
+  cursor: pointer;
+  color: var(--ml-c-text-3);
+}
+
+.ml-shortcuts ul {
+  list-style: none;
+  margin: var(--ml-s-4) 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--ml-s-2) var(--ml-s-6);
+}
+
+.ml-shortcuts li {
+  display: flex;
+  gap: var(--ml-s-4);
+  justify-content: space-between;
+  border-bottom: 1px dashed var(--ml-c-border);
+  padding-bottom: var(--ml-s-1);
+}
+
+.ml-shortcuts li .ml-mono {
+  color: var(--ml-c-accent);
+}

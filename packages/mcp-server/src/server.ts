@@ -1,6 +1,8 @@
 /**
- * MCP-Server-Registrierung (stdio): 22 Tools mit zod-validierten Inputs,
- * gekapselt um die Handler aus `tools.ts`.
+ * MCP-Server-Registrierung (stdio): 23 Tools mit zod-validierten Inputs,
+ * gekapselt um die Handler aus `tools.ts`. Input-Enums folgen dem gemeinsamen
+ * Modell aus `@moodlab/animation-core` (Interpolation: linear|catmullrom,
+ * Loop: once|loop|hold).
  */
 
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -9,8 +11,10 @@ import { toolHandlers, ToolError, TOOL_NAMES, type ToolName } from './tools.js';
 
 const value3 = z.tuple([z.number(), z.number(), z.number()]).describe('Tripel [x, y, z]');
 const channel = z.enum(['rotation', 'position', 'scale']);
-const interpolation = z.enum(['normal', 'linear', 'catmullrom', 'bezier']);
-const loopMode = z.enum(['once', 'loop', 'pingpong']);
+const interpolation = z
+  .enum(['linear', 'catmullrom'])
+  .describe('Modell-Enum des Shared Core: linear | catmullrom');
+const loopMode = z.enum(['once', 'loop', 'hold']).describe('Modell-Enum des Shared Core: once | loop | hold');
 
 const projectField = z
   .string()
@@ -95,7 +99,7 @@ const TOOL_SPECS: ToolSpec[] = [
       channel,
       time: z.number().min(0),
       value: value3,
-      interpolation: interpolation.optional().default('normal'),
+      interpolation: interpolation.optional().default('linear'),
     },
   },
   {
@@ -163,7 +167,7 @@ const TOOL_SPECS: ToolSpec[] = [
   },
   {
     name: 'set_loop_mode',
-    description: 'Setzt den Loop-Modus (once|loop|pingpong).',
+    description: 'Setzt den Loop-Modus (once|loop|hold).',
     inputSchema: { project: projectField, animation: z.string(), loop: loopMode },
   },
   {
@@ -204,6 +208,16 @@ const TOOL_SPECS: ToolSpec[] = [
     description:
       'Validiert eine (oder alle) Animation(en): Zeiten, Werte, Bone-Zuordnung, Duplikate.',
     inputSchema: { project: projectField, animation: z.string().optional() },
+  },
+  {
+    name: 'evaluate_animation',
+    description:
+      'Wertet eine Animation zu gegebenen Zeitpunkten aus (Pose je Bone/Channel) ueber denselben Kern wie die Web-Oberflaeche (@moodlab/animation-core evaluateAt), inkl. Loop-Verhalten.',
+    inputSchema: {
+      project: projectField,
+      animation: z.string(),
+      times: z.array(z.number()).min(1).describe('Zeitpunkte in Sekunden'),
+    },
   },
   {
     name: 'export_bbmodel',

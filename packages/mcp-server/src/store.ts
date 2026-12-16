@@ -1,16 +1,25 @@
 /**
  * Projektspeicher (.moodlab.json): Laden/Schreiben, atomar, ausschliesslich
  * innerhalb der erlaubten Projektwurzeln (via `security.ts`).
+ *
+ * Die Dokumentstruktur kommt IMMER ueber das gemeinsame, versionierte
+ * Schema aus `@moodlab/animation-core` (schemaVersion 1). Ein fehlendes
+ * oder inkompatibles Schema ist ein klarer Lesefehler — kein stoler
+ * Weiterlauf mit Ersatzdaten.
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
-import type { ProjectDocument } from './contracts/index.js';
+import {
+  parseMoodLabProject,
+  type MoodLabProjectDocument,
+  ProjectSchemaError,
+} from '@moodlab/animation-core';
 import { resolveWithinRoots } from './security.js';
 
 export class ProjectError extends Error {}
 
-export function loadProject(projectPath: string, roots?: string[]): { path: string; doc: ProjectDocument } {
+export function loadProject(projectPath: string, roots?: string[]): { path: string; doc: MoodLabProjectDocument } {
   const abs = resolveWithinRoots(projectPath, { mustExist: true, roots });
   const text = fs.readFileSync(abs, 'utf8');
   let doc: unknown;
@@ -19,32 +28,13 @@ export function loadProject(projectPath: string, roots?: string[]): { path: stri
   } catch (e) {
     throw new ProjectError(`Projektdatei ist kein gueltiges JSON: ${(e as Error).message}`);
   }
-  assertProjectShape(doc);
-  return { path: abs, doc: doc as ProjectDocument };
-}
-
-export function assertProjectShape(doc: unknown): void {
-  const d = doc as Partial<ProjectDocument> | null;
-  if (!d || typeof d !== 'object') throw new ProjectError('Projekt muss ein JSON-Objekt sein.');
-  if (typeof d.schemaVersion !== 'number' || d.schemaVersion < 1) {
-    throw new ProjectError('schemaVersion (Zahl >= 1) fehlt.');
-  }
-  if (!Array.isArray(d.animations)) throw new ProjectError('animations (Array) fehlt.');
-  if (!d.meta || typeof d.meta !== 'object') throw new ProjectError('meta (Objekt) fehlt.');
-  for (const anim of d.animations) {
-    const a = anim as unknown as Record<string, unknown>;
-    if (typeof a.id !== 'string' || typeof a.name !== 'string') {
-      throw new ProjectError('Jede Animation braucht id und name.');
+  try {
+    return { path: abs, doc: parseMoodLabProject(doc) };
+  } catch (e) {
+    if (e instanceof ProjectSchemaError) {
+      throw new ProjectError(e.message);
     }
-    if (typeof a.length !== 'number' || a.length <= 0) {
-      throw new ProjectError(`Animation '${a.name}': length muss > 0 sein.`);
-    }
-    if (!['once', 'loop', 'pingpong'].includes(String(a.loop))) {
-      throw new ProjectError(`Animation '${a.name}': loop muss once|loop|pingpong sein.`);
-    }
-    if (!a.animators || typeof a.animators !== 'object') {
-      throw new ProjectError(`Animation '${a.name}': animators (Objekt) fehlt.`);
-    }
+    throw e;
   }
 }
 
@@ -59,13 +49,13 @@ export function atomicWrite(filePath: string, text: string, roots?: string[]): s
 
 export function saveProject(
   projectPath: string,
-  doc: ProjectDocument,
+  doc: MoodLabProjectDocument | Record<string, unknown>,
   roots?: string[],
 ): string {
-  assertProjectShape(doc);
-  const stamped: ProjectDocument = {
-    ...doc,
-    meta: { ...doc.meta, updatedAt: new Date().toISOString() },
+  const valid = parseMoodLabProject(doc);
+  const stamped: MoodLabProjectDocument = {
+    ...valid,
+    meta: { ...valid.meta, updatedAt: new Date().toISOString() },
   };
   return atomicWrite(projectPath, `${JSON.stringify(stamped, null, 2)}\n`, roots);
 }

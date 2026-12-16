@@ -15,6 +15,11 @@ const FIXTURE_BBMODEL = JSON.stringify(
     meta: { model_format: 'figura', box_uv: true },
     name: 'fixture',
     elements: [{ name: 'cube', uuid: 'elem-1', from: [0, 0, 0], to: [1, 1, 1] }],
+    groups: [
+      { name: 'root', uuid: 'bone-root', origin: [0, 0, 0], children: ['bone-l', 'bone-r'] },
+      { name: 'arm_left', uuid: 'bone-l', origin: [1, 0, 0], children: ['elem-1'] },
+      { name: 'arm_right', uuid: 'bone-r', origin: [-1, 0, 0], children: [] },
+    ],
     outliner: [
       {
         name: 'root',

@@ -40,7 +40,7 @@ export const figuraAnimationSchema = z
     snapping: z.number(),
     group_name: z.string(),
     scope: z.number(),
-    animators: z.record(animatorSchema),
+    animators: z.record(z.string(), animatorSchema),
   })
   .passthrough();
 

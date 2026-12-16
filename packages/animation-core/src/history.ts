@@ -24,6 +24,7 @@ import {
   type LoopMode,
   type Vec3,
 } from './types.js';
+import { AnimationClipSchema } from './schema.js';
 import { mirrorPoint } from './generators.js';
 import { deepClone } from './util.js';
 
@@ -42,6 +43,8 @@ export type EditOperation =
       clipId: string;
       interpolation: Interpolation;
       keyframeUuid?: string;
+      /** Mehrere Keyframes (Mehrfachauswahl) in EINEM History-Schritt. */
+      keyframeUuids?: string[];
       boneUuid?: string;
     }
   | { type: 'setDuration'; clipId: string; length: number }
@@ -51,7 +54,14 @@ export type EditOperation =
       clipId: string;
       pairs: Array<{ left: string; right: string }>;
       channels?: Channel[];
-    };
+    }
+  /** Fuegt einen vollstaendigen Clip hinzu (Animation anlegen). */
+  | { type: 'addClip'; clip: AnimationClip }
+  | { type: 'renameClip'; clipId: string; name: string }
+  | { type: 'duplicateClip'; clipId: string; newUuid: string; newName: string }
+  | { type: 'deleteClip'; clipId: string }
+  /** Mehrere Operationen als EIN Undo/Redo-Schritt (atomar angewandt). */
+  | { type: 'batch'; operations: EditOperation[] };
 
 export type EditOperationType = EditOperation['type'];
 
@@ -207,6 +217,8 @@ export function applyOperation(document: AnimationDocument, op: EditOperation): 
         });
       }
       animator.keyframes = keyframes;
+      // Paritaet zu clip-ops.deleteKeyframe: leere Animatoren verschwinden mit.
+      if (animator.keyframes.length === 0) delete clip.animators[op.boneUuid];
       return doc;
     }
     case 'setInterpolation': {
@@ -214,9 +226,15 @@ export function applyOperation(document: AnimationDocument, op: EditOperation): 
       if (!isInterpolation(op.interpolation)) {
         throw new AnimationEditError('invalid_value', `Unbekannte interpolation '${String(op.interpolation)}'`, {});
       }
-      const targets = op.keyframeUuid !== undefined
-        ? [op.keyframeUuid]
-        : [];
+      if (op.keyframeUuids !== undefined && op.keyframeUuids.length === 0) {
+        throw new AnimationEditError('invalid_value', 'keyframeUuids darf nicht leer sein (leere Auswahl)', {});
+      }
+      const targets: string[] =
+        op.keyframeUuids !== undefined
+          ? [...op.keyframeUuids]
+          : op.keyframeUuid !== undefined
+            ? [op.keyframeUuid]
+            : [];
       let changed = 0;
       for (const bone of op.boneUuid !== undefined ? [op.boneUuid] : Object.keys(clip.animators)) {
         const animator = animatorOf(clip, bone, false);
@@ -277,6 +295,55 @@ export function applyOperation(document: AnimationDocument, op: EditOperation): 
         }
       }
       return doc;
+    }
+    case 'addClip': {
+      const parsed = AnimationClipSchema.safeParse(op.clip);
+      if (!parsed.success) {
+        throw new AnimationEditError('invalid_value', `Ungueltiger Clip: ${parsed.error.issues.map((i) => i.message).join('; ')}`, {});
+      }
+      if (doc.clips.some((clip) => clip.uuid === op.clip.uuid)) {
+        throw new AnimationEditError('duplicate_clip', `Clip-UUID '${op.clip.uuid}' existiert bereits`, { uuid: op.clip.uuid });
+      }
+      doc.clips.push(deepClone(op.clip));
+      return doc;
+    }
+    case 'renameClip': {
+      const clip = findClip(doc, op.clipId);
+      if (typeof op.name !== 'string' || op.name.trim() === '') {
+        throw new AnimationEditError('invalid_value', 'Animationsname darf nicht leer sein', {});
+      }
+      clip.name = op.name;
+      return doc;
+    }
+    case 'duplicateClip': {
+      const clip = findClip(doc, op.clipId);
+      if (typeof op.newName !== 'string' || op.newName.trim() === '') {
+        throw new AnimationEditError('invalid_value', 'Animationsname darf nicht leer sein', {});
+      }
+      if (doc.clips.some((c) => c.uuid === op.newUuid)) {
+        throw new AnimationEditError('duplicate_clip', `Clip-UUID '${op.newUuid}' existiert bereits`, { uuid: op.newUuid });
+      }
+      const copy = deepClone(clip);
+      copy.uuid = op.newUuid;
+      copy.name = op.newName;
+      // Keyframe-UUIDs eindeutig neu vergeben, damit Selektion/Exporte sauber bleiben.
+      for (const animator of Object.values(copy.animators)) {
+        animator.keyframes = animator.keyframes.map((kf) => ({ ...kf, uuid: `kf-${op.newUuid}-${kf.uuid}` }));
+      }
+      doc.clips.push(copy);
+      return doc;
+    }
+    case 'deleteClip': {
+      const clip = findClip(doc, op.clipId);
+      doc.clips = doc.clips.filter((c) => c.uuid !== clip.uuid);
+      return doc;
+    }
+    case 'batch': {
+      let current: AnimationDocument = doc;
+      for (const inner of op.operations) {
+        current = applyOperation(current, inner);
+      }
+      return current;
     }
     default: {
       const never: never = op;

@@ -34,6 +34,10 @@ beforeAll(async () => {
       meta: { model_format: 'figura' },
       name: 'fixture',
       elements: [{ name: 'cube', uuid: 'elem-1', from: [0, 0, 0], to: [1, 1, 1] }],
+      groups: [
+        { name: 'root', uuid: 'bone-root', origin: [0, 0, 0], children: ['bone-head'] },
+        { name: 'head', uuid: 'bone-head', origin: [0, 2, 0], children: ['elem-1'] },
+      ],
       outliner: [
         {
           name: 'root',
@@ -70,11 +74,11 @@ function parse<T>(result: { content: Array<{ type: string; text?: string }> }): 
 }
 
 describe('MCP stdio Testlauf', () => {
-  it('listet alle 22 Tools', async () => {
+  it('listet alle 23 Tools', async () => {
     const { tools } = await client.listTools();
-    expect(tools).toHaveLength(22);
+    expect(tools).toHaveLength(23);
     const names = tools.map((t) => t.name);
-    for (const expected of ['create_project', 'import_model', 'create_animation', 'add_keyframe', 'export_bbmodel']) {
+    for (const expected of ['create_project', 'import_model', 'create_animation', 'add_keyframe', 'evaluate_animation', 'export_bbmodel']) {
       expect(names).toContain(expected);
     }
   });

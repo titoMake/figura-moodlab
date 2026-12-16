@@ -20,7 +20,11 @@ export type IconName =
   | 'bolt'
   | 'alert'
   | 'copy'
-  | 'timeline';
+  | 'timeline'
+  | 'pause'
+  | 'trash'
+  | 'undo'
+  | 'redo';
 
 const PATHS: Record<IconName, ReactElement> = {
   plus: <path d="M8 3v10M3 8h10" />,
@@ -90,6 +94,24 @@ const PATHS: Record<IconName, ReactElement> = {
     <>
       <path d="M2 8h12" />
       <path d="M4 5.6V8M7.2 6.8v2.4M10.4 4.8v6.4M13 6.8v2.4" />
+    </>
+  ),
+  pause: <path d="M5.5 3.5v9M10.5 3.5v9" />,
+  trash: (
+    <>
+      <path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8h5.8l.6-8M6.8 7v3.2M9.2 7v3.2" />
+    </>
+  ),
+  undo: (
+    <>
+      <path d="M3 6.5h6.2a3.3 3.3 0 0 1 0 6.6H6.5" />
+      <path d="M5.6 4.2 3 6.5l2.6 2.3" />
+    </>
+  ),
+  redo: (
+    <>
+      <path d="M13 6.5H6.8a3.3 3.3 0 0 0 0 6.6h2.7" />
+      <path d="M10.4 4.2 13 6.5l-2.6 2.3" />
     </>
   ),
 };

@@ -1,36 +1,58 @@
 /**
- * Tool-Implementierungen (22 Tools). Jeder Handler ist eine reine Funktion
+ * Tool-Implementierungen (23 Tools). Jeder Handler ist eine reine Funktion
  * auf Dateiebene — das MCP-Register in `server.ts` kapselt sie nur. Tests
  * rufen diese Funktionen direkt auf.
  *
  * Konventionen:
  *  - Pfade: nur innerhalb der erlaubten Projektwurzeln (security.ts).
- *  - Logik: AnimationCoreScope / FiguraFormatScope via bridge.ts
- *    (Vertrag: src/contracts/index.ts).
+ *  - Logik: statische Workspace-Abhaengigkeiten `@moodlab/animation-core`
+ *    (Modell, Auswertung, Interpolation, Edit-Operationen, .moodlab.json-
+ *    Schema) und `@moodlab/figura-format` (.bbmodel Parsing/Serialisierung).
+ *    Fehlt ein Paket oder passt es nicht, faellt der BUILD/START an — es gibt
+ *    bewusst keinen Ersatz-Implementierungsweg mehr.
  *  - Fehler: `ToolError` mit Klartext; der Server meldet sie als Tool-Error.
+ *  - Die JSON-Ansichten der Tools (value-Tripel, id-Felder) sind reine
+ *    Projektionen aus `views.ts`; gespeichert und ausgewertet wird
+ *    ausschliesslich im gemeinsamen Modell des Shared Core.
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import type {
-  Animation,
-  BoneInfo,
-  Channel,
-  InterpolationMode,
-  LoopMode,
-  ProjectDocument,
-  Value3,
-} from './contracts/index.js';
-import { getAnimationCore, getFiguraFormat, describeActiveImplementations } from './bridge.js';
+import {
+  addKeyframe,
+  createClip,
+  createMoodLabProject,
+  DEFAULT_META,
+  deleteKeyframe,
+  evaluateAt,
+  mirrorClip,
+  parseMoodLabProject,
+  PROCEDURAL_PRESETS,
+  generateProcedural,
+  setDuration,
+  setLoopMode,
+  updateKeyframe,
+  validateClip,
+  type AnimationClip,
+  type Interpolation,
+  type LoopMode,
+  type MoodLabProjectDocument,
+} from '@moodlab/animation-core';
+import { parseBbmodel, serializeBbmodelJson, type JsonObject } from '@moodlab/figura-format';
 import { configuredRoots, resolveWithinRoots } from './security.js';
 import { atomicWrite, loadProject, saveProject } from './store.js';
-import { PROCEDURAL_PRESETS } from './core/procedural.js';
-import { animationsFromBbmodel, buildExportDocument } from './core/bbmodel.js';
+import { viewAnimation, viewKeyframe, valueToVec3, type AnimationView, type Value3 } from './views.js';
 
 export class ToolError extends Error {}
 
 type Result = Record<string, unknown>;
+
+/** Statische Implementierungsquellen (ehrliche Auskunft fuer get_documentation). */
+export const ACTIVE_IMPLEMENTATIONS = {
+  animationCore: '@moodlab/animation-core (statische Workspace-Abhaengigkeit)',
+  figuraFormat: '@moodlab/figura-format (statische Workspace-Abhaengigkeit)',
+} as const;
 
 // ---------------------------------------------------------------------------
 // Helper
@@ -44,13 +66,13 @@ function slugify(name: string): string {
     .slice(0, 64) || 'project';
 }
 
-function countKeyframes(anim: Animation): number {
+function countKeyframes(anim: AnimationClip): number {
   return Object.values(anim.animators).reduce((n, a) => n + a.keyframes.length, 0);
 }
 
-function animSummary(anim: Animation): Result {
+function animSummary(anim: AnimationClip): Result {
   return {
-    id: anim.id,
+    id: anim.uuid,
     name: anim.name,
     length: anim.length,
     loop: anim.loop,
@@ -59,8 +81,8 @@ function animSummary(anim: Animation): Result {
   };
 }
 
-function findAnimation(doc: ProjectDocument, idOrName: string): Animation {
-  const anim = doc.animations.find((a) => a.id === idOrName) ??
+function findAnimation(doc: MoodLabProjectDocument, idOrName: string): AnimationClip {
+  const anim = doc.animations.find((a) => a.uuid === idOrName) ??
     doc.animations.find((a) => a.name === idOrName);
   if (!anim) {
     throw new ToolError(
@@ -70,13 +92,13 @@ function findAnimation(doc: ProjectDocument, idOrName: string): Animation {
   return anim;
 }
 
-function replaceAnimation(doc: ProjectDocument, anim: Animation): void {
-  const idx = doc.animations.findIndex((a) => a.id === anim.id);
-  if (idx < 0) throw new ToolError(`Animation '${anim.id}' nicht im Projekt.`);
+function replaceAnimation(doc: MoodLabProjectDocument, anim: AnimationClip): void {
+  const idx = doc.animations.findIndex((a) => a.uuid === anim.uuid);
+  if (idx < 0) throw new ToolError(`Animation '${anim.uuid}' nicht im Projekt.`);
   doc.animations[idx] = anim;
 }
 
-function resolveBone(doc: ProjectDocument, bone: string): BoneInfo {
+function resolveBone(doc: MoodLabProjectDocument, bone: string): { uuid: string; name: string } {
   const bones = doc.modelRef?.bones ?? [];
   const found = bones.find((b) => b.uuid === bone) ?? bones.find((b) => b.name === bone);
   if (!found) {
@@ -87,7 +109,7 @@ function resolveBone(doc: ProjectDocument, bone: string): BoneInfo {
   return found;
 }
 
-function openProject(project: string): { path: string; doc: ProjectDocument } {
+function openProject(project: string): { path: string; doc: MoodLabProjectDocument } {
   try {
     return loadProject(project);
   } catch (e) {
@@ -101,11 +123,15 @@ function wrapErrors<T>(fn: () => T): T {
     return fn();
   } catch (e) {
     // Tool-Grenze: jeder Fehler wird als ToolError mit Klartext gemeldet
-    // (auch PathSecurityError/ProjectError/FormatError aus den Fachschichten).
+    // (auch PathSecurityError/ProjectError/Format- und Schema-Fehler).
     if (e instanceof ToolError) throw e;
     if (e instanceof Error) throw new ToolError(e.message);
     throw e;
   }
+}
+
+function ensureClipUuid(clip: AnimationClip): AnimationClip {
+  return clip.uuid === '' ? { ...clip, uuid: `anim-${randomUUID()}` } : clip;
 }
 
 // ---------------------------------------------------------------------------
@@ -121,32 +147,22 @@ export const toolHandlers = {
     tags?: string[];
   }): Result {
     return wrapErrors(() => {
-      const core = getAnimationCore();
-      void core; // Projektlogik ist dokumentenbasiert, Core deckt Animationen ab
       const rootAbs = resolveWithinRoots(input.root);
       fs.mkdirSync(rootAbs, { recursive: true });
       if (!fs.statSync(rootAbs).isDirectory()) {
         throw new ToolError(`root ist kein Verzeichnis: ${input.root}`);
       }
-      if (!input.name.trim()) throw new ToolError('name darf nicht leer sein.');
       const projectFile = path.join(rootAbs, `${slugify(input.name)}.moodlab.json`);
       if (fs.existsSync(projectFile)) {
         throw new ToolError(`Projekt existiert bereits: ${projectFile}`);
       }
-      const now = new Date().toISOString();
-      const doc: ProjectDocument = {
-        schemaVersion: 1,
-        modelRef: null,
-        animations: [],
-        meta: {
-          name: input.name,
-          description: input.description ?? '',
-          category: input.category ?? 'allgemein',
-          tags: input.tags ?? [],
-          createdAt: now,
-          updatedAt: now,
-        },
-      };
+      // Gemeinsames Schema (schemaVersion 1) aus @moodlab/animation-core.
+      const doc = createMoodLabProject({
+        name: input.name,
+        description: input.description ?? '',
+        category: input.category ?? 'allgemein',
+        tags: input.tags ?? [],
+      });
       const abs = saveProject(projectFile, doc);
       return {
         project: abs,
@@ -175,7 +191,7 @@ export const toolHandlers = {
 
   save_project(input: { project: string; document: Record<string, unknown> }): Result {
     return wrapErrors(() => {
-      const doc = input.document as unknown as ProjectDocument;
+      const doc = parseMoodLabProject(input.document);
       const abs = saveProject(input.project, doc);
       return { project: abs, saved: true, animations: doc.animations.length };
     });
@@ -183,23 +199,20 @@ export const toolHandlers = {
 
   import_model(input: { project: string; modelPath: string; importAnimations?: boolean }): Result {
     return wrapErrors(() => {
-      const fmt = getFiguraFormat();
       const { path: projectAbs, doc } = openProject(input.project);
       const modelAbs = resolveWithinRoots(input.modelPath, { mustExist: true });
-      const raw = fmt.parseBbmodel(fs.readFileSync(modelAbs, 'utf8'));
-      const bones = fmt.extractBones(raw);
-      const elements = (raw.elements as Array<Record<string, unknown>>)
-        .filter((el) => typeof el.uuid === 'string')
-        .map((el) => ({ uuid: String(el.uuid), name: String(el.name ?? el.uuid) }));
+      // Echter Parse-Pfad ueber @moodlab/figura-format (Rohdaten bleiben erhalten).
+      const parsed = parseBbmodel(fs.readFileSync(modelAbs, 'utf8'));
+      const bones = parsed.model.bones.map((b) => ({ uuid: b.uuid, name: b.name, parent: b.parent }));
+      const elements = parsed.model.elements.map((e) => ({ uuid: e.uuid, name: e.name }));
 
       // Verlustfreier Rundum-Lauf: Rohdaten bleiben erhalten.
-      doc.modelRef = { source: modelAbs, bones, elements, raw };
+      doc.modelRef = { source: modelAbs, bones, elements, raw: parsed.raw };
 
       let importedAnimations = 0;
       if (input.importAnimations !== false && doc.animations.length === 0) {
-        const parsed = animationsFromBbmodel(raw);
-        doc.animations = parsed;
-        importedAnimations = parsed.length;
+        doc.animations = parsed.document.clips.map(ensureClipUuid);
+        importedAnimations = doc.animations.length;
       }
       saveProject(projectAbs, doc);
       return {
@@ -241,7 +254,7 @@ export const toolHandlers = {
   get_animation(input: { project: string; animation: string }): Result {
     return wrapErrors(() => {
       const { doc } = openProject(input.project);
-      return { animation: findAnimation(doc, input.animation) };
+      return { animation: viewAnimation(findAnimation(doc, input.animation)) };
     });
   },
 
@@ -252,21 +265,19 @@ export const toolHandlers = {
     loop?: LoopMode;
   }): Result {
     return wrapErrors(() => {
-      const core = getAnimationCore();
       const { path: abs, doc } = openProject(input.project);
       if (doc.animations.some((a) => a.name === input.name)) {
         throw new ToolError(`Animation '${input.name}' existiert bereits.`);
       }
-      const anim = core.createAnimation({
+      const anim = createClip({
         name: input.name,
         length: input.length ?? 1,
         loop: input.loop ?? 'once',
+        uuid: `anim-${randomUUID()}`,
       });
-      // stabile, im Projekt eindeutige id
-      anim.id = `anim-${randomUUID()}`;
       doc.animations.push(anim);
       saveProject(abs, doc);
-      return { project: abs, animation: animSummary(anim), id: anim.id };
+      return { project: abs, animation: animSummary(anim), id: anim.uuid };
     });
   },
 
@@ -274,31 +285,35 @@ export const toolHandlers = {
     project: string;
     animation: string;
     bone: string;
-    channel: Channel;
+    channel: AnimationClip['animators'][string]['keyframes'][number]['channel'];
     time: number;
     value: Value3;
-    interpolation?: InterpolationMode;
+    interpolation?: Interpolation;
   }): Result {
     return wrapErrors(() => {
-      const core = getAnimationCore();
       const { path: abs, doc } = openProject(input.project);
       const anim = findAnimation(doc, input.animation);
       const bone = resolveBone(doc, input.bone);
-      const next = core.addKeyframe(anim, {
-        bone,
+      const uuid = `kf-${randomUUID()}`;
+      const next = addKeyframe(anim, {
+        boneUuid: bone.uuid,
+        boneName: bone.name,
         channel: input.channel,
         time: input.time,
-        value: input.value,
-        interpolation: input.interpolation ?? 'normal',
-        newId: () => `kf-${randomUUID()}`,
+        value: valueToVec3(input.value),
+        interpolation: input.interpolation ?? 'linear',
+        uuid,
       });
       replaceAnimation(doc, next);
       saveProject(abs, doc);
       const created = Object.values(next.animators)
         .flatMap((a) => a.keyframes)
-        .filter((k) => k.time === input.time && k.channel === input.channel)
-        .at(-1);
-      return { project: abs, keyframe: created, animation: animSummary(next) };
+        .find((k) => k.uuid === uuid);
+      return {
+        project: abs,
+        keyframe: created ? viewKeyframe(created) : null,
+        animation: animSummary(next),
+      };
     });
   },
 
@@ -308,18 +323,17 @@ export const toolHandlers = {
     keyframe: string;
     time?: number;
     value?: Value3;
-    interpolation?: InterpolationMode;
-    channel?: Channel;
+    interpolation?: Interpolation;
+    channel?: AnimationClip['animators'][string]['keyframes'][number]['channel'];
   }): Result {
     return wrapErrors(() => {
-      const core = getAnimationCore();
       const { path: abs, doc } = openProject(input.project);
       const anim = findAnimation(doc, input.animation);
-      const next = core.updateKeyframe(anim, {
-        keyframeId: input.keyframe,
+      const next = updateKeyframe(anim, {
+        keyframeUuid: input.keyframe,
         patch: {
           ...(input.time !== undefined ? { time: input.time } : {}),
-          ...(input.value !== undefined ? { value: input.value } : {}),
+          ...(input.value !== undefined ? { value: valueToVec3(input.value) } : {}),
           ...(input.interpolation !== undefined ? { interpolation: input.interpolation } : {}),
           ...(input.channel !== undefined ? { channel: input.channel } : {}),
         },
@@ -332,10 +346,9 @@ export const toolHandlers = {
 
   delete_keyframe(input: { project: string; animation: string; keyframe: string }): Result {
     return wrapErrors(() => {
-      const core = getAnimationCore();
       const { path: abs, doc } = openProject(input.project);
       const anim = findAnimation(doc, input.animation);
-      const next = core.deleteKeyframe(anim, input.keyframe);
+      const next = deleteKeyframe(anim, input.keyframe);
       replaceAnimation(doc, next);
       saveProject(abs, doc);
       return { project: abs, deleted: input.keyframe, animation: animSummary(next) };
@@ -349,21 +362,20 @@ export const toolHandlers = {
       keyframe: string;
       time?: number;
       value?: Value3;
-      interpolation?: InterpolationMode;
+      interpolation?: Interpolation;
     }>;
   }): Result {
     return wrapErrors(() => {
-      const core = getAnimationCore();
       const { path: abs, doc } = openProject(input.project);
       let working = findAnimation(doc, input.animation);
       const results: Array<Result> = [];
       for (const edit of input.edits) {
         try {
-          working = core.updateKeyframe(working, {
-            keyframeId: edit.keyframe,
+          working = updateKeyframe(working, {
+            keyframeUuid: edit.keyframe,
             patch: {
               ...(edit.time !== undefined ? { time: edit.time } : {}),
-              ...(edit.value !== undefined ? { value: edit.value } : {}),
+              ...(edit.value !== undefined ? { value: valueToVec3(edit.value) } : {}),
               ...(edit.interpolation !== undefined ? { interpolation: edit.interpolation } : {}),
             },
           });
@@ -386,13 +398,12 @@ export const toolHandlers = {
   set_interpolation(input: {
     project: string;
     animation: string;
-    interpolation: InterpolationMode;
+    interpolation: Interpolation;
     keyframe?: string;
     bone?: string;
-    channel?: Channel;
+    channel?: AnimationClip['animators'][string]['keyframes'][number]['channel'];
   }): Result {
     return wrapErrors(() => {
-      const core = getAnimationCore();
       const { path: abs, doc } = openProject(input.project);
       let working = findAnimation(doc, input.animation);
       const boneUuid = input.bone ? resolveBone(doc, input.bone).uuid : undefined;
@@ -401,17 +412,17 @@ export const toolHandlers = {
       for (const [uuid, animator] of Object.entries(working.animators)) {
         if (boneUuid !== undefined && uuid !== boneUuid) continue;
         for (const kf of animator.keyframes) {
-          if (input.keyframe && kf.id !== input.keyframe) continue;
+          if (input.keyframe && kf.uuid !== input.keyframe) continue;
           if (input.channel && kf.channel !== input.channel) continue;
-          targets.push(kf.id);
+          targets.push(kf.uuid);
         }
       }
       if (targets.length === 0) {
         throw new ToolError('Keine passenden Keyframes fuer die Filter gefunden.');
       }
       for (const id of targets) {
-        working = core.updateKeyframe(working, {
-          keyframeId: id,
+        working = updateKeyframe(working, {
+          keyframeUuid: id,
           patch: { interpolation: input.interpolation },
         });
       }
@@ -427,10 +438,9 @@ export const toolHandlers = {
     length: number;
   }): Result {
     return wrapErrors(() => {
-      const core = getAnimationCore();
       const { path: abs, doc } = openProject(input.project);
       const anim = findAnimation(doc, input.animation);
-      const next = core.setAnimationDuration(anim, input.length);
+      const next = setDuration(anim, input.length);
       replaceAnimation(doc, next);
       saveProject(abs, doc);
       return { project: abs, animation: animSummary(next) };
@@ -439,10 +449,9 @@ export const toolHandlers = {
 
   set_loop_mode(input: { project: string; animation: string; loop: LoopMode }): Result {
     return wrapErrors(() => {
-      const core = getAnimationCore();
       const { path: abs, doc } = openProject(input.project);
       const anim = findAnimation(doc, input.animation);
-      const next = core.setLoopMode(anim, input.loop);
+      const next = setLoopMode(anim, input.loop);
       replaceAnimation(doc, next);
       saveProject(abs, doc);
       return { project: abs, animation: animSummary(next) };
@@ -454,14 +463,13 @@ export const toolHandlers = {
     animation: string;
     sourceBone: string;
     targetBone: string;
-    channels?: Channel[];
+    channels?: Array<AnimationClip['animators'][string]['keyframes'][number]['channel']>;
     mirrorAxes?: Array<'x' | 'y' | 'z'>;
   }): Result {
     return wrapErrors(() => {
-      const core = getAnimationCore();
       const { path: abs, doc } = openProject(input.project);
       const anim = findAnimation(doc, input.animation);
-      const next = core.mirrorAnimation(anim, {
+      const next = mirrorClip(anim, {
         sourceBone: resolveBone(doc, input.sourceBone),
         targetBone: resolveBone(doc, input.targetBone),
         channels: input.channels ?? ['rotation', 'position'],
@@ -484,7 +492,6 @@ export const toolHandlers = {
     fps?: number;
   }): Result {
     return wrapErrors(() => {
-      const core = getAnimationCore();
       const { path: abs, doc } = openProject(input.project);
       const preset = PROCEDURAL_PRESETS.find((p) => p.id === input.preset);
       if (!preset) {
@@ -496,13 +503,13 @@ export const toolHandlers = {
         throw new ToolError(`Animation '${input.name}' existiert bereits.`);
       }
       const bones = input.bones.map((b) => resolveBone(doc, b));
-      let anim = core.createAnimation({
+      let anim = createClip({
         name: input.name,
         length: input.duration ?? 2,
         loop: preset.loop,
+        uuid: `anim-${randomUUID()}`,
       });
-      anim.id = `anim-${randomUUID()}`;
-      anim = core.generateProcedural(anim, {
+      anim = generateProcedural(anim, {
         preset: preset.id,
         bones,
         duration: anim.length,
@@ -523,17 +530,36 @@ export const toolHandlers = {
 
   validate_animation(input: { project: string; animation?: string }): Result {
     return wrapErrors(() => {
-      const core = getAnimationCore();
       const { doc } = openProject(input.project);
       const targets = input.animation ? [findAnimation(doc, input.animation)] : doc.animations;
       const reports = targets.map((anim) => ({
         animation: anim.name,
-        ...core.validateAnimation(anim, doc.modelRef?.bones ?? []),
+        ...validateClip(anim, doc.modelRef?.bones ?? []),
       }));
       return {
         ok: reports.every((r) => r.ok),
         animations: reports.length,
         reports,
+      };
+    });
+  },
+
+  evaluate_animation(input: {
+    project: string;
+    animation: string;
+    times: number[];
+  }): Result {
+    return wrapErrors(() => {
+      const { doc } = openProject(input.project);
+      const anim = findAnimation(doc, input.animation);
+      // Auswertung ausschliesslich ueber @moodlab/animation-core evaluateAt:
+      // identischer Auswertungskern wie die Web-Oberflaeche.
+      const poses = input.times.map((time) => ({ time, pose: evaluateAt(anim, time) }));
+      return {
+        animation: anim.name,
+        length: anim.length,
+        loop: anim.loop,
+        poses,
       };
     });
   },
@@ -544,14 +570,18 @@ export const toolHandlers = {
     pretty?: boolean;
   }): Result {
     return wrapErrors(() => {
-      const fmt = getFiguraFormat();
       const { doc } = openProject(input.project);
-      const exportDoc = buildExportDocument(
-        doc.modelRef?.raw ?? null,
-        doc.animations,
-        doc.meta.name,
+      const raw: JsonObject = (doc.modelRef?.raw as JsonObject | undefined) ?? ({
+        meta: { model_format: 'figura', box_uv: true },
+        name: doc.meta.name,
+        elements: [],
+        outliner: [],
+      } as JsonObject);
+      const text = serializeBbmodelJson(
+        { meta: DEFAULT_META, clips: doc.animations },
+        raw,
+        input.pretty !== false,
       );
-      const text = fmt.serializeBbmodel(exportDoc);
       const defaultOut = path.join(
         path.dirname(resolveWithinRoots(input.project, { mustExist: true })),
         `${slugify(doc.meta.name)}.bbmodel`,
@@ -575,7 +605,7 @@ export const toolHandlers = {
   }): Result {
     return wrapErrors(() => {
       const { doc } = openProject(input.project);
-      const anim = findAnimation(doc, input.animation);
+      const anim = viewAnimation(findAnimation(doc, input.animation));
       const comments = input.includeComments !== false;
       const lines: string[] = [];
       lines.push('-- Generated by @moodlab/mcp-server (MoodLab Animation Studio).');
@@ -638,7 +668,7 @@ return M`);
       return {
         animation: anim.name,
         lua: lines.join('\n'),
-        keyframes: countKeyframes(anim),
+        keyframes: countKeyframes(findAnimation(doc, input.animation)),
       };
     });
   },
@@ -646,7 +676,7 @@ return M`);
   get_documentation(_input: Record<string, never>): Result {
     return {
       documentation: TOOL_DOCUMENTATION,
-      activeImplementations: describeActiveImplementations(),
+      activeImplementations: ACTIVE_IMPLEMENTATIONS,
     };
   },
 };
@@ -658,7 +688,8 @@ export const TOOL_NAMES = Object.keys(toolHandlers) as ToolName[];
 const TOOL_DOCUMENTATION = [
   '# @moodlab/mcp-server — Tool-Referzeichnis',
   '',
-  'Alle Daten liegen in Projekten (.moodlab.json) NUR innerhalb der erlaubten',
+  'Alle Daten liegen in Projekten (.moodlab.json, gemeinsames schemaVersion-1-',
+  'Schema aus @moodlab/animation-core) NUR innerhalb der erlaubten',
   'Projektwurzeln (env `MOODLAB_PROJECT_ROOTS`, Trennzeichen `path.delimiter`,',
   'Standard: `./moodlab-projects`). Pfad-Traversierung, absolute Pfade',
   'ausserhalb und Symlink-Escapes werden mit echten Tests abgewiesen.',
@@ -677,10 +708,18 @@ const TOOL_DOCUMENTATION = [
   '- add_keyframe / update_keyframe / delete_keyframe / batch_edit_keyframes',
   '- set_interpolation / set_animation_duration / set_loop_mode',
   '- mirror_animation / generate_procedural_animation / list_presets',
-  '- validate_animation / export_bbmodel / generate_lua / get_documentation',
+  '- validate_animation / evaluate_animation / export_bbmodel / generate_lua',
+  '- get_documentation',
   '',
   '## Einheiten',
   '- Zeit: Sekunden. Rotation: Grad. Position: Blockbench-Einheiten. Scale: Faktor.',
+  '- Interpolation: `linear` | `catmullrom` (Modell-Enum des Shared Core).',
+  '- Loop: `once` | `loop` | `hold` (Modell-Enum des Shared Core).',
+  '- evaluate_animation wertet ueber denselben Kern (@moodlab/animation-core',
+  '  evaluateAt) wie die Web-Oberflaeche aus — identische Poses bei identischen',
+  '  Daten.',
   '',
   'Implementierungsquelle (Ehrlichkeit): siehe `activeImplementations`.',
+  'Es gibt keine Ersatz-Implementierungen: fehlende Pakete sind ein Build-/',
+  'Startfehler.',
 ].join('\n');

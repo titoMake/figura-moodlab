@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "MCP server (stdio) exposing MoodLab animation tools; delegates logic to @moodlab/animation-core + @moodlab/figura-format when present (see src/contracts).",
+  "description": "MCP server (stdio) exposing MoodLab animation tools; all evaluation/interpolation/model logic comes statically from @moodlab/animation-core + @moodlab/figura-format.",
   "main": "dist/index.js",
   "bin": {
     "moodlab-mcp": "dist/index.js"
@@ -17,6 +17,8 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.26.0",
+    "@moodlab/animation-core": "workspace:*",
+    "@moodlab/figura-format": "workspace:*",
     "zod": "^4.6.7"
   },
   "devDependencies": {
