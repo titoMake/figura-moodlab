@@ -84,6 +84,9 @@
   .chip:hover { color:var(--text); border-color:var(--line-strong); background:var(--panel-2); }
   .chip.is-active { background:var(--accent); border-color:transparent; color:#fff; font-weight:600; }
 
+  .switch { display:flex; align-items:center; gap:8px; margin:12px 0 0; cursor:pointer; }
+  .switch input { accent-color:var(--accent); width:15px; height:15px; cursor:pointer; }
+  .switch span { font-size:11px; letter-spacing:.04em; text-transform:none; color:var(--text-soft); }
   @media (prefers-reduced-motion: reduce) { .btn, .chip { transition:none; } }
   @media (max-width: 820px) {
     #wrap { flex-direction:column; }
@@ -115,6 +118,8 @@
       <input id="time" type="range" min="0" max="7" step="0.0416" value="0">
       <label for="speed">Tempo &nbsp;<span class="read" id="speedVal">0.50x</span></label>
       <input id="speed" type="range" min="0.1" max="1" step="0.05" value="0.5">
+      <label class="switch"><input type="checkbox" id="breath" checked>
+        <span>Vorschau-Atmung bei Posen</span></label>
     </section>
 
     <section class="rack" aria-labelledby="t-library">
@@ -387,6 +392,15 @@ function applyAnim(name, time) {
   if (!a) return;
   window.__currentTime = time;
   window.__currentName = name;
+  // Statistik pro Clip: wie viele unterschiedliche Keyframe-Zeiten stecken drin?
+  if (a.__distinctTimes === undefined) {
+    const set = new Set();
+    for (const an of Object.values(a.animators || {})) {
+      for (const k of (an.keyframes || [])) set.add(k.time.toFixed(4));
+    }
+    a.__distinctTimes = set.size;
+  }
+  window.__isStaticPose = a.__distinctTimes <= 1;
   // Reset aller Gruppen auf Rest
   for (const uuid of Object.keys(groupObjs)) {
     const obj = groupObjs[uuid];
@@ -414,6 +428,16 @@ function applyAnim(name, time) {
     );
     if (s) obj.scale.set(+s.x, +s.y, +s.z);
     else obj.scale.set(1, 1, 1);
+  }
+  // Nur fuer Bewegungs-Arme Clips: Vorschau-Atmung (nur im Player, Modell bleibt unveraendert)
+  if (window.__isStaticPose && window.__idleBreath !== false) {
+    const tsec = time;
+    const breath = Math.sin(tsec * 1.6) * 0.12;
+    root.position.y = breath * 0.35;
+    root.rotation.z = Math.sin(tsec * 0.9) * 0.012;
+  } else {
+    root.position.y = 0;
+    root.rotation.z = 0;
   }
 }
 
@@ -444,19 +468,15 @@ window.play = (name, onEnd) => {
   if (raf) cancelAnimationFrame(raf);
   const a = animByName[name];
   if (!a) return;
+  // Alle Clips laufen IMMER im nahtlosen Loop (auch Original-"once"-Clips),
+  // damit die Vorschau nie einfriert.
   const dur = Math.max(a.length, 0.0001);
   const t0 = performance.now();
-  const loop = a.loop === "loop";
   function step() {
     const speedMul = window.__speed || 1;
     const t = ((performance.now() - t0) / 1000 * speedMul) % dur;
     applyAnim(name, t);
     draw();
-    if (!loop && (performance.now() - t0) / 1000 * speedMul >= dur) {
-      if (onEnd) onEnd();
-      raf = null;
-      return;
-    }
     raf = requestAnimationFrame(step);
   }
   raf = requestAnimationFrame(step);
@@ -611,6 +631,10 @@ $("#time").addEventListener("input", () => {
 $("#speed").addEventListener("input", () => {
   window.__speed = +$("#speed").value;
   $("#speedVal").textContent = (+$("#speed").value).toFixed(2) + "x";
+});
+$("#breath").addEventListener("change", (e) => {
+  window.__idleBreath = e.target.checked;
+  window.seek($("#anim").value, window.__currentTime || 0);
 });
 setInterval(() => {
   const t = window.__currentTime || 0;
