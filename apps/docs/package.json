@@ -1,0 +1,6 @@
+{
+  "name": "@moodlab/docs",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Markdown documentation for MoodLab Animation Studio (README, docs/user, docs/developer, docs/agents) — renderer-agnostic (Nextra / Astro Starlight / plain Markdown)."
+}

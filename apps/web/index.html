@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="de" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="MoodLab — Figura Animation Studio: Animationsbibliothek, Mood-Posen und Keyframe-Timeline für Figura-Modelle."
+    />
+    <title>MoodLab — Figura Animation Studio</title>
+    <script>
+      // Theme bootstrapping before first paint to avoid flash.
+      (function () {
+        try {
+          var stored = localStorage.getItem('moodlab.theme');
+          var mode =
+            stored === 'light' || stored === 'dark'
+              ? stored
+              : window.matchMedia('(prefers-color-scheme: light)').matches
+                ? 'light'
+                : 'dark';
+          document.documentElement.setAttribute('data-theme', mode);
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
