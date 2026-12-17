@@ -10,6 +10,7 @@ import { readJsonFileWithProgress, type ReadProgress } from '../lib/fileRead';
 import { buildParsedImport } from '../lib/importReport';
 import { saveImportReport } from '../lib/projectStore';
 import { getProjectPersistence, type ProjectListItem } from '../lib/projectPersistence';
+import { loadOriginalModel } from '../lib/originalModel';
 
 interface ReadState {
   kind: 'projekt' | 'avatar';
@@ -51,9 +52,15 @@ export function HomePage() {
 
   async function createNewProject(): Promise<void> {
     const name = `Neues Projekt ${new Date().toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}`;
-    const created = await getProjectPersistence().createNew(name);
-    await refreshProjects();
-    navigate(`/editor?project=${created.id}`);
+    setError(null);
+    try {
+      const model = await loadOriginalModel();
+      const created = await getProjectPersistence().createFromModel(name, model);
+      await refreshProjects();
+      navigate(`/editor?project=${created.id}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
   }
 
   async function handleProjectFile(file: File): Promise<void> {
