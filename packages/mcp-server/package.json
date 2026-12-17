@@ -1,0 +1,29 @@
+{
+  "name": "@moodlab/mcp-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "MCP server (stdio) exposing MoodLab animation tools; all evaluation/interpolation/model logic comes statically from @moodlab/animation-core + @moodlab/figura-format.",
+  "main": "dist/index.js",
+  "bin": {
+    "moodlab-mcp": "dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "lint": "tsc -p tsconfig.json --noEmit",
+    "test": "pnpm run build && vitest run",
+    "smoke": "pnpm run build && node scripts/smoke.mjs",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.26.0",
+    "@moodlab/animation-core": "workspace:*",
+    "@moodlab/figura-format": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0",
+    "vitest": "^4.1.12"
+  }
+}

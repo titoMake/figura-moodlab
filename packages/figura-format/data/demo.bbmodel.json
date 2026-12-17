@@ -1,0 +1,755 @@
+{
+  "meta": {
+    "format_version": "5.0",
+    "model_format": "figura",
+    "box_uv": false,
+    "model_name": "moodlab-demo-figure",
+    "creation": "authored fresh by scripts/demo-library.mjs (Mission 4); MIT, see docs/LICENSE_ASSETS.md"
+  },
+  "name": "moodlab-demo-figure",
+  "resolution": {
+    "width": 32,
+    "height": 32
+  },
+  "elements": [
+    {
+      "name": "TorsoCube",
+      "uuid": "e6d9482b-9e08-2edf-5376-a5c16effc618",
+      "type": "cube",
+      "from": [
+        -4,
+        12,
+        -2
+      ],
+      "to": [
+        4,
+        24,
+        2
+      ],
+      "origin": [
+        0,
+        12,
+        0
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "east": {
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            8,
+            0,
+            16,
+            8
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "autouv": 0,
+      "color": 0,
+      "export": true,
+      "visibility": true,
+      "locked": false
+    },
+    {
+      "name": "HeadCube",
+      "uuid": "ece5d595-a8f1-e3d4-b38b-8c3ebd5cf2c8",
+      "type": "cube",
+      "from": [
+        -4,
+        24,
+        -4
+      ],
+      "to": [
+        4,
+        32,
+        4
+      ],
+      "origin": [
+        0,
+        24,
+        0
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            8,
+            8
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "autouv": 0,
+      "color": 0,
+      "export": true,
+      "visibility": true,
+      "locked": false
+    },
+    {
+      "name": "ArmLeftCube",
+      "uuid": "65b6b87a-41c4-131b-0d73-1bc0858335fb",
+      "type": "cube",
+      "from": [
+        4,
+        12,
+        -2
+      ],
+      "to": [
+        8,
+        24,
+        2
+      ],
+      "origin": [
+        6,
+        22,
+        0
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            16,
+            0,
+            24,
+            8
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "east": {
+          "uv": [
+            16,
+            0,
+            24,
+            8
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            16,
+            0,
+            24,
+            8
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            16,
+            0,
+            24,
+            8
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            16,
+            0,
+            24,
+            8
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            16,
+            0,
+            24,
+            8
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "autouv": 0,
+      "color": 0,
+      "export": true,
+      "visibility": true,
+      "locked": false
+    },
+    {
+      "name": "ArmRightCube",
+      "uuid": "96d600dd-6b09-081e-2650-62b15363addd",
+      "type": "cube",
+      "from": [
+        -8,
+        12,
+        -2
+      ],
+      "to": [
+        -4,
+        24,
+        2
+      ],
+      "origin": [
+        -6,
+        22,
+        0
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            24,
+            0,
+            32,
+            8
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "east": {
+          "uv": [
+            24,
+            0,
+            32,
+            8
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            24,
+            0,
+            32,
+            8
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            24,
+            0,
+            32,
+            8
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            24,
+            0,
+            32,
+            8
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            24,
+            0,
+            32,
+            8
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "autouv": 0,
+      "color": 0,
+      "export": true,
+      "visibility": true,
+      "locked": false
+    },
+    {
+      "name": "LegLeftCube",
+      "uuid": "065add78-fd12-bb71-ca9a-13e50d4abb33",
+      "type": "cube",
+      "from": [
+        0,
+        0,
+        -2
+      ],
+      "to": [
+        4,
+        12,
+        2
+      ],
+      "origin": [
+        2,
+        12,
+        0
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "east": {
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            0,
+            8,
+            8,
+            16
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "autouv": 0,
+      "color": 0,
+      "export": true,
+      "visibility": true,
+      "locked": false
+    },
+    {
+      "name": "LegRightCube",
+      "uuid": "9a0ef79a-98ea-06aa-bd81-5120912e1e59",
+      "type": "cube",
+      "from": [
+        -4,
+        0,
+        -2
+      ],
+      "to": [
+        0,
+        12,
+        2
+      ],
+      "origin": [
+        -2,
+        12,
+        0
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "east": {
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "south": {
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "west": {
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "up": {
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ],
+          "texture": 0,
+          "rotation": 0
+        },
+        "down": {
+          "uv": [
+            8,
+            8,
+            16,
+            16
+          ],
+          "texture": 0,
+          "rotation": 0
+        }
+      },
+      "autouv": 0,
+      "color": 0,
+      "export": true,
+      "visibility": true,
+      "locked": false
+    }
+  ],
+  "groups": [
+    {
+      "name": "Root",
+      "uuid": "2f6cd8f8-fed4-895d-ca06-aaee01d9a887",
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "children": [
+        "773550e4-0499-a3cf-cb3d-a2b33c2323ed"
+      ],
+      "export": true,
+      "visibility": true,
+      "isOpen": true
+    },
+    {
+      "name": "Torso",
+      "uuid": "773550e4-0499-a3cf-cb3d-a2b33c2323ed",
+      "origin": [
+        0,
+        12,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "children": [
+        "e6d9482b-9e08-2edf-5376-a5c16effc618",
+        "c0c75e4c-0571-55fa-65ec-b0fa19e73368",
+        "80ae25a0-1f06-ecef-434f-7546ab881ab6",
+        "3c43c8d9-8823-c3b5-4c96-bdbe3232d64e",
+        "87d8456d-bb44-55fb-a417-83e10825475e",
+        "63696b64-b1be-81ae-559c-5c34302e99b1"
+      ],
+      "export": true,
+      "visibility": true,
+      "isOpen": true
+    },
+    {
+      "name": "Head",
+      "uuid": "c0c75e4c-0571-55fa-65ec-b0fa19e73368",
+      "origin": [
+        0,
+        24,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "children": [
+        "ece5d595-a8f1-e3d4-b38b-8c3ebd5cf2c8"
+      ],
+      "export": true,
+      "visibility": true,
+      "isOpen": true
+    },
+    {
+      "name": "ArmLeft",
+      "uuid": "80ae25a0-1f06-ecef-434f-7546ab881ab6",
+      "origin": [
+        6,
+        22,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "children": [
+        "65b6b87a-41c4-131b-0d73-1bc0858335fb"
+      ],
+      "export": true,
+      "visibility": true,
+      "isOpen": true
+    },
+    {
+      "name": "ArmRight",
+      "uuid": "3c43c8d9-8823-c3b5-4c96-bdbe3232d64e",
+      "origin": [
+        -6,
+        22,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "children": [
+        "96d600dd-6b09-081e-2650-62b15363addd"
+      ],
+      "export": true,
+      "visibility": true,
+      "isOpen": true
+    },
+    {
+      "name": "LegLeft",
+      "uuid": "87d8456d-bb44-55fb-a417-83e10825475e",
+      "origin": [
+        2,
+        12,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "children": [
+        "065add78-fd12-bb71-ca9a-13e50d4abb33"
+      ],
+      "export": true,
+      "visibility": true,
+      "isOpen": true
+    },
+    {
+      "name": "LegRight",
+      "uuid": "63696b64-b1be-81ae-559c-5c34302e99b1",
+      "origin": [
+        -2,
+        12,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "children": [
+        "9a0ef79a-98ea-06aa-bd81-5120912e1e59"
+      ],
+      "export": true,
+      "visibility": true,
+      "isOpen": true
+    }
+  ],
+  "outliner": [
+    {
+      "name": "Root",
+      "uuid": "2f6cd8f8-fed4-895d-ca06-aaee01d9a887",
+      "isOpen": true,
+      "children": [
+        {
+          "name": "Torso",
+          "uuid": "773550e4-0499-a3cf-cb3d-a2b33c2323ed",
+          "isOpen": true,
+          "children": [
+            "e6d9482b-9e08-2edf-5376-a5c16effc618",
+            {
+              "name": "Head",
+              "uuid": "c0c75e4c-0571-55fa-65ec-b0fa19e73368",
+              "isOpen": true,
+              "children": [
+                "ece5d595-a8f1-e3d4-b38b-8c3ebd5cf2c8"
+              ]
+            },
+            {
+              "name": "ArmLeft",
+              "uuid": "80ae25a0-1f06-ecef-434f-7546ab881ab6",
+              "isOpen": true,
+              "children": [
+                "65b6b87a-41c4-131b-0d73-1bc0858335fb"
+              ]
+            },
+            {
+              "name": "ArmRight",
+              "uuid": "3c43c8d9-8823-c3b5-4c96-bdbe3232d64e",
+              "isOpen": true,
+              "children": [
+                "96d600dd-6b09-081e-2650-62b15363addd"
+              ]
+            },
+            {
+              "name": "LegLeft",
+              "uuid": "87d8456d-bb44-55fb-a417-83e10825475e",
+              "isOpen": true,
+              "children": [
+                "065add78-fd12-bb71-ca9a-13e50d4abb33"
+              ]
+            },
+            {
+              "name": "LegRight",
+              "uuid": "63696b64-b1be-81ae-559c-5c34302e99b1",
+              "isOpen": true,
+              "children": [
+                "9a0ef79a-98ea-06aa-bd81-5120912e1e59"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "name": "demo_skin",
+      "id": "0",
+      "uuid": "fa8a189b-2081-136c-a89d-73f819abcfdc",
+      "width": 32,
+      "height": 32,
+      "relative_path": "demo_skin.png",
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAY0lEQVR42mN4sWvGf3zYatoKvFgto4IizECpAwjpJ4QHjwM0NGz+Y2OPnBAA4WkBAWA8MtMALkwoG1HsALuAlv+UYAZKwagDRh0w6gAVFYP/lGCGUTAKRsEoGAWjYBSMAgoBAKtU61qNMaCMAAAAAElFTkSuQmCC",
+      "internal": true
+    }
+  ],
+  "animations": []
+}

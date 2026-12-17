@@ -1,0 +1,140 @@
+/* ============================================================
+   MoodLab Design Tokens
+   Zweck: Graphit/Anthrazit-Grau-Weiss mit dezenter Petrol/Tuerkis-
+   Akzentfarbe. Blockbench-/Linear-aehnlich: flach, ruhig, kompakt.
+   Alle Komponenten referenzieren ausschliesslich diese Variablen.
+   Layout: Primitive -> Light-Palette (default) -> Dark-Palette.
+   ============================================================ */
+
+:root {
+  /* ---- Typografie ---- */
+  --ml-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI',
+    Roboto, Helvetica, Arial, sans-serif;
+  --ml-font-mono: 'SF Mono', 'JetBrains Mono', 'Cascadia Code', Menlo, Consolas,
+    ui-monospace, monospace;
+
+  --ml-t-2xs: 10px;
+  --ml-t-xs: 11px;
+  --ml-t-sm: 12px;
+  --ml-t-md: 13px;
+  --ml-t-lg: 15px;
+  --ml-t-xl: 18px;
+  --ml-t-2xl: 22px;
+  --ml-t-3xl: 28px;
+  --ml-t-display: clamp(32px, 5vw, 44px);
+
+  --ml-w-regular: 400;
+  --ml-w-medium: 500;
+  --ml-w-semibold: 600;
+  --ml-w-bold: 700;
+
+  --ml-lh-tight: 1.25;
+  --ml-lh-snug: 1.4;
+  --ml-lh-normal: 1.55;
+
+  --ml-track-eyebrow: 0.09em;
+  --ml-track-display: -0.022em;
+
+  /* ---- Abstaende (Basisraster 2px) ---- */
+  --ml-s-1: 2px;
+  --ml-s-2: 4px;
+  --ml-s-3: 6px;
+  --ml-s-4: 8px;
+  --ml-s-5: 12px;
+  --ml-s-6: 16px;
+  --ml-s-7: 20px;
+  --ml-s-8: 24px;
+  --ml-s-9: 32px;
+  --ml-s-10: 40px;
+  --ml-s-11: 48px;
+  --ml-s-12: 64px;
+
+  /* ---- Radien ---- */
+  --ml-r-xs: 3px;
+  --ml-r-sm: 4px;
+  --ml-r-md: 6px;
+  --ml-r-lg: 10px;
+  --ml-r-full: 999px;
+
+  /* ---- Motion ---- */
+  --ml-ease: cubic-bezier(0.2, 0, 0, 1);
+  --ml-dur-fast: 90ms;
+  --ml-dur: 140ms;
+  --ml-dur-slow: 220ms;
+
+  /* ---- Layout ---- */
+  --ml-page-max: 1180px;
+  --ml-header-h: 52px;
+
+  /* ---- Statusfarben (semantisch, dezent) ---- */
+  --ml-c-ok: #2e7d4f;
+  --ml-c-warn: #8a6a1f;
+  --ml-c-danger: #a4392f;
+
+  /* ============ Light-Palette (Default) ============ */
+  color-scheme: light;
+  --ml-c-bg: #f1f3f5;
+  --ml-c-surface: #ffffff;
+  --ml-c-surface-2: #f7f8f9;
+  --ml-c-surface-3: #ecedef;
+  --ml-c-inset: #e8ebed;
+  --ml-c-border: #dde2e6;
+  --ml-c-border-strong: #bfc7cd;
+  --ml-c-text: #191f24;
+  --ml-c-text-2: #4f5962;
+  --ml-c-text-3: #7e8892;
+  --ml-c-ghost: rgba(16, 24, 32, 0.055);
+
+  /* Petrol/Tuerkis — LIGHT */
+  --ml-c-accent: #0c6e74;
+  --ml-c-accent-hover: #0a5c61;
+  --ml-c-accent-active: #084c51;
+  --ml-c-accent-soft: #dcedef;
+  --ml-c-accent-line: #93bcc0;
+  --ml-c-on-accent: #f2fbfb;
+
+  --ml-c-ok-soft: #e0f0e5;
+  --ml-c-warn-soft: #f2ebd6;
+  --ml-c-danger-soft: #f3e2e0;
+
+  --ml-shadow-1: 0 1px 2px rgba(18, 26, 33, 0.07);
+  --ml-shadow-2: 0 2px 6px rgba(18, 26, 33, 0.08), 0 8px 20px rgba(18, 26, 33, 0.06);
+  --ml-scrollbar-thumb: #c3cbd1;
+  --ml-overlay: rgba(24, 30, 36, 0.38);
+}
+
+/* ============ Dark-Palette ============ */
+html[data-theme='dark'] {
+  color-scheme: dark;
+  --ml-c-bg: #12161a;
+  --ml-c-surface: #181d22;
+  --ml-c-surface-2: #1e242a;
+  --ml-c-surface-3: #252c33;
+  --ml-c-inset: #101417;
+  --ml-c-border: #2a3138;
+  --ml-c-border-strong: #3c454e;
+  --ml-c-text: #e4e9ec;
+  --ml-c-text-2: #a3adb5;
+  --ml-c-text-3: #6f7a83;
+  --ml-c-ghost: rgba(228, 233, 236, 0.06);
+
+  /* Petrol/Tuerkis — DARK */
+  --ml-c-accent: #37b2b9;
+  --ml-c-accent-hover: #4dc4cb;
+  --ml-c-accent-active: #66d2d8;
+  --ml-c-accent-soft: #123035;
+  --ml-c-accent-line: #22585e;
+  --ml-c-on-accent: #06272c;
+
+  --ml-c-ok: #58b97c;
+  --ml-c-warn: #c9a34c;
+  --ml-c-danger: #d97068;
+  --ml-c-ok-soft: #16291e;
+  --ml-c-warn-soft: #2b2414;
+  --ml-c-danger-soft: #2c1b19;
+
+  --ml-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.32);
+  --ml-shadow-2: 0 2px 6px rgba(0, 0, 0, 0.34), 0 10px 26px rgba(0, 0, 0, 0.3);
+  --ml-scrollbar-thumb: #39424b;
+  --ml-overlay: rgba(6, 9, 12, 0.6);
+}

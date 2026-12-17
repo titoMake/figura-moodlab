@@ -1,0 +1,34 @@
+{
+  "name": "@moodlab/renderer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Framework-agnostischer Three.js-Renderer fuer .bbmodel/figura-Modelle: Szenenaufbau aus parseBbmodel, reine Pose-Darstellung (evaluateAt aus @moodlab/animation-core), Orbit-Kamera, Play/Seek-Transport, Selektion/Highlight. Keine eigene Animationslogik.",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "tsc -p tsconfig.json && tsc -p tsconfig.test.json --noEmit && vitest run",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@moodlab/animation-core": "workspace:*",
+    "@moodlab/figura-format": "workspace:*",
+    "three": "^0.182.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/three": "~0.182.0",
+    "typescript": "^5.9.0",
+    "vitest": "^5.1.2"
+  }
+}
