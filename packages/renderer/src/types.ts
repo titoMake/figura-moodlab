@@ -10,6 +10,7 @@
 import type * as THREE from 'three';
 import type { AnimationClip, Pose } from '@moodlab/animation-core';
 import type { ParsedBbmodel } from '@moodlab/figura-format';
+import type { ModelSceneHandle } from './model-scene.js';
 
 /** Elementtypen des Quellmodells (so wie im Standalone-Viewer unterschieden). */
 export type ElementKind = 'cube' | 'mesh';
@@ -108,6 +109,12 @@ export interface MoodlabViewer {
   /** Szenen-Root (fuer Integrationen, die eigene Hinzufuege brauchen). */
   readonly scene: THREE.Scene;
   readonly camera: THREE.PerspectiveCamera;
+  /**
+   * Modell-Szene (Gruppen pro Bone + Ruhewerte): fuer Integrationen, die die
+   * Pose<->Transform-Korrespondenz direkt nutzen (z. B. ein Transform-Gizmo,
+   * das Drag-Ergebnisse auf die Renderer-Ruhewerte bezieht).
+   */
+  readonly modelScene: ModelSceneHandle;
 
   /** Bereits ausgewertete Pose anwenden und zeichnen (KEINE Auswertung hier). */
   setPose(pose: Pose): void;

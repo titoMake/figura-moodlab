@@ -229,6 +229,7 @@ export function createMoodlabViewer(options: MoodlabViewerOptions): MoodlabViewe
   return {
     scene,
     camera: orbit.camera,
+    modelScene,
 
     render: renderFrame,
 

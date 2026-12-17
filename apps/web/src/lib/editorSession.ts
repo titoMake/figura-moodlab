@@ -313,6 +313,49 @@ export class EditorSession {
   }
 
   /**
+   * VISUELLE Bearbeitung: setzt den Keyframe am (Bone/Kanal/Zeit)-Slot auf
+   * `value` — anlegen, falls dort noch keiner steht, ansonsten aktualisieren.
+   * Genau EINE Operation (ein Undo-Schritt). Der 3D-Transform-Gizmo ruft das
+   * am Ende eines Ziehvorgangs auf, damit eine ganze Geste ein sauberer
+   * Undo/Redo-Schritt bleibt. Die Auswertung bleibt ausschliesslich im Kern
+   * (`evaluateAt`) — hier wird nur ein Zielwert persistiert, nie interpoliert.
+   */
+  upsertKeyframeAt(boneUuid: string, channel: Channel, time: number, value: Vec3): AddKeyframeResult {
+    const clip = this.requireClip(this.requireActiveClipId());
+    const t = this.snap(time, clip);
+    const existing = keyframeAt(clip, boneUuid, channel, t);
+    if (existing) {
+      const ref = { boneUuid, keyframeUuid: existing.uuid };
+      this.execute({
+        type: 'updateKeyframe',
+        clipId: clip.uuid,
+        boneUuid,
+        keyframeUuid: existing.uuid,
+        patch: { data_points: [{ x: value.x, y: value.y, z: value.z }] },
+      });
+      this.select(ref, 'replace');
+      return { ok: true, ref, message: `Keyframe ${boneLabel(this, boneUuid)} / ${channel} auf ${t.toFixed(3)} s aktualisiert.` };
+    }
+    const keyframeUuid = this.nextId('kf');
+    this.execute({
+      type: 'addKeyframe',
+      clipId: clip.uuid,
+      boneUuid,
+      keyframe: {
+        uuid: keyframeUuid,
+        time: t,
+        channel,
+        data_points: [{ x: value.x, y: value.y, z: value.z }],
+        interpolation: 'linear',
+        color: -1,
+      },
+    });
+    const ref = { boneUuid, keyframeUuid };
+    this.select(ref, 'replace');
+    return { ok: true, ref, message: `Keyframe ${boneLabel(this, boneUuid)} / ${channel} bei ${t.toFixed(3)} s angelegt.` };
+  }
+
+  /**
    * Einzelnen Achsenwert (x|y|z) fuer die Auswahl setzen (Batch = 1 Undo).
    * Ohne Auswahl, aber mit Auto-Key: Keyframe am Playhead anlegen/setzen.
    */

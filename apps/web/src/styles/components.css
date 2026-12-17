@@ -973,6 +973,180 @@
   min-width: 280px;
 }
 
+/* ---------- 3D-Viewport (BLOCKER 04) ---------- */
+.ml-editor__viewport-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ml-s-3);
+  min-width: 0;
+}
+
+.ml-viewport {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ml-s-3);
+  min-width: 0;
+}
+
+.ml-viewport__frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 420px;
+  border: 1px solid var(--ml-c-border);
+  border-radius: var(--ml-r-md);
+  overflow: hidden;
+  background: #0d1017;
+}
+
+.ml-viewport__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+
+.ml-viewport__canvas:active {
+  cursor: grabbing;
+}
+
+.ml-viewport__hud {
+  position: absolute;
+  top: var(--ml-s-3);
+  left: var(--ml-s-3);
+  display: flex;
+  gap: var(--ml-s-2);
+  pointer-events: none;
+}
+
+.ml-viewport__fps,
+.ml-viewport__sel {
+  font-size: var(--ml-t-xs);
+  padding: 2px 8px;
+  border-radius: var(--ml-r-full);
+  background: rgba(13, 16, 23, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--ml-c-text-2);
+}
+
+.ml-viewport__fps {
+  font-family: var(--ml-font-mono);
+}
+
+.ml-viewport__sel {
+  color: var(--ml-c-accent);
+}
+
+.ml-viewport__error {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--ml-s-4);
+  text-align: center;
+  font-size: var(--ml-t-md);
+  color: var(--ml-c-danger);
+  background: rgba(13, 16, 23, 0.9);
+}
+
+.ml-viewport__modes {
+  display: flex;
+  gap: var(--ml-s-2);
+  flex-wrap: wrap;
+}
+
+.ml-viewport__mode {
+  font-size: var(--ml-t-sm);
+  padding: 5px 12px;
+  border-radius: var(--ml-r-sm);
+  border: 1px solid var(--ml-c-border);
+  background: var(--ml-c-surface);
+  color: var(--ml-c-text-2);
+  cursor: pointer;
+  transition: background var(--ml-dur-fast), color var(--ml-dur-fast), border-color var(--ml-dur-fast);
+}
+
+.ml-viewport__mode:hover {
+  color: var(--ml-c-text);
+  border-color: var(--ml-c-accent);
+}
+
+.ml-viewport__mode.is-active {
+  background: var(--ml-c-accent);
+  border-color: var(--ml-c-accent);
+  color: var(--ml-c-on-accent);
+}
+
+.ml-viewport__status {
+  margin: 0;
+  font-size: var(--ml-t-sm);
+  color: var(--ml-c-text-2);
+  padding: 0 var(--ml-s-1);
+}
+
+/* ---------- Modell-Hierarchie ---------- */
+.ml-hierarchy {
+  padding: var(--ml-s-5);
+}
+
+.ml-hierarchy__title {
+  margin-bottom: var(--ml-s-2);
+}
+
+.ml-hierarchy__meta {
+  margin: 0 0 var(--ml-s-3);
+  font-size: var(--ml-t-sm);
+  color: var(--ml-c-text-3);
+}
+
+.ml-hierarchy__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.ml-hierarchy__item {
+  display: flex;
+  align-items: center;
+  gap: var(--ml-s-2);
+  width: 100%;
+  padding: 5px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--ml-r-sm);
+  background: transparent;
+  color: var(--ml-c-text-2);
+  font-size: var(--ml-t-md);
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--ml-dur-fast), color var(--ml-dur-fast);
+}
+
+.ml-hierarchy__item:hover {
+  color: var(--ml-c-text);
+  background: var(--ml-c-surface-2);
+}
+
+.ml-hierarchy__item.is-selected {
+  background: var(--ml-c-accent-soft);
+  color: var(--ml-c-text);
+  border-color: var(--ml-c-accent);
+}
+
+.ml-hierarchy__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ml-c-accent);
+  flex: 0 0 auto;
+}
+
 /* ---------- Animationsliste ---------- */
 .ml-animlist {
   display: flex;

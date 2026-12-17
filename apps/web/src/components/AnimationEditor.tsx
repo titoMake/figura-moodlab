@@ -41,6 +41,9 @@ import { EditorSession, ZOOM_MAX, ZOOM_MIN } from '../lib/editorSession';
 import { effectiveTimelineScale, renderedSpanPx, timeToTrackX, trackXToTime, TRACK_LABEL_W } from '../lib/timelineGeometry';
 import { parseKeyframeNumber } from '../lib/numberInput';
 import { downloadTextFile } from '../lib/download';
+import { Viewport3D } from './Viewport3D';
+import { ModelHierarchy } from './ModelHierarchy';
+import { getDemoModel, buildElementToBoneMap } from '../lib/demoModel';
 
 const CHANNELS_UI: readonly Channel[] = ['rotation', 'position', 'scale'];
 const RATES: readonly number[] = [0.25, 0.5, 1, 1.5, 2];
@@ -103,6 +106,21 @@ export function AnimationEditor({ document: initialDocument, bones, activeClipId
   const [laneOffset, setLaneOffset] = useState(TRACK_LABEL_W);
 
   const focusedBone = boneFocus || session.bones[0]?.uuid || '';
+
+  /* ---------------- 3D-Viewport (BLOCKER 04) ---------------- */
+  /** Bone, den das Transform-Gizmo im Viewport anspricht (aus Hierarchie/Pick). */
+  const [selectedBoneUuid, setSelectedBoneUuid] = useState<string | null>(null);
+  /** Letzte visuell editierte Keyframe (Feedback + Autosave). */
+  const [visualEditMessage, setVisualEditMessage] = useState<string | null>(null);
+  const demoModel = useMemo(() => getDemoModel(), []);
+  const elementToBone = useMemo(() => buildElementToBoneMap(demoModel.model), [demoModel]);
+  const handleVisualEdit = useCallback(
+    (message: string) => {
+      setVisualEditMessage(message);
+      onDocumentChange?.(session.document);
+    },
+    [onDocumentChange, session],
+  );
 
   /* ---------------- Laufzeit (Wiedergabe ueber rAF) ---------------- */
   useEffect(() => {
@@ -675,10 +693,30 @@ export function AnimationEditor({ document: initialDocument, bones, activeClipId
               </div>
             </div>
           </section>
+          <ModelHierarchy
+            parsed={demoModel}
+            selectedBoneUuid={selectedBoneUuid}
+            onSelectBone={setSelectedBoneUuid}
+          />
         </aside>
 
         {/* -------- Rechte Spalte: Timeline + Inspector -------- */}
         <div className="ml-editor__main">
+          <div className="ml-editor__viewport-block">
+            <Viewport3D
+              session={session}
+              parsed={demoModel}
+              elementToBone={elementToBone}
+              selectedBoneUuid={selectedBoneUuid}
+              onSelectBone={setSelectedBoneUuid}
+              onVisualEdit={handleVisualEdit}
+            />
+            {visualEditMessage && (
+              <p className="ml-viewport__status" data-test="viewport-status" role="status">
+                {visualEditMessage}
+              </p>
+            )}
+          </div>
           <section className="ml-card ml-card--quiet" aria-label="Keyframe-Timeline">
             <h3 className="ml-card__title">
               Timeline · <span className="ml-mono">{clip.name}</span>
