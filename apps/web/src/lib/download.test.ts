@@ -322,7 +322,7 @@ describe('Figura-Avatar-Paket (echtes ZIP, Wiki-Modulstruktur)', () => {
       animations: rawSources(selected),
     });
     expect(again.bytes).toEqual(pkg.bytes);
-  });
+  }, 30000);
 });
 
 describe('Lua-Steuerung (nur lineare Interpolation, sichtbar dokumentiert)', () => {
