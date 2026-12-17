@@ -13,7 +13,7 @@ import {
 
 describe('timelineGeometry (REV-016)', () => {
   it('Fit-to-Width: kurze Clips fuellen die ganze Spurbreite (kein toter Streifen)', () => {
-    // Reproduktion des Originalszenarios: glareenergy2 = 1,04167 s,
+    // Reproduktion des Originalszenarios (REV-016): Clip = 1,04167 s,
     // Zoom 120 px/s haette nur ~125 px genutzt, die Spur war ~676 px breit.
     const duration = 1.04167;
     const scale = effectiveTimelineScale(120, duration, 676);

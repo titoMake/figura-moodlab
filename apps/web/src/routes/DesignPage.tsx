@@ -146,8 +146,8 @@ export function DesignPage() {
       </Card>
 
       <Card title="Eingabefelder">
-        <TextField label="Standard" placeholder="z. B. glareenergy2" hint="Hilfetext unter dem Feld" />
-        <TextField label="Mit Fehler" defaultValue="glarexyz9" error="Unbekannte Animation im Katalog." />
+        <TextField label="Standard" placeholder="z. B. mood_energetic_intense" hint="Hilfetext unter dem Feld" />
+        <TextField label="Mit Fehler" defaultValue="mood_xyz99" error="Unbekannte Animation im Katalog." />
         <TextField label="Deaktiviert" placeholder="nicht editierbar" disabled />
       </Card>
 

@@ -26,7 +26,7 @@ import {
   type MoodLabProject,
 } from './projectStore';
 
-const SOURCE_MODEL_PATH = fileURLToPath(new URL('../../../../packages/figura-format/data/source-model.json', import.meta.url));
+const SOURCE_MODEL_PATH = fileURLToPath(new URL('../../../../packages/figura-format/data/demo.bbmodel.json', import.meta.url));
 const CORE_DIST_PATH = fileURLToPath(new URL('../../../../packages/animation-core/dist/index.js', import.meta.url));
 const PROJECT_READ_SCRIPT = fileURLToPath(new URL('../../../../scripts/project-read-smoke.mjs', import.meta.url));
 
@@ -35,13 +35,13 @@ interface TestBundle {
   modelRaw: unknown;
 }
 
-/** Echtes Testprojekt: reale Modellrohdaten + eingebettete Textur-Assets. */
+/** Echtes Testprojekt: EIGENE Demo-Modellrohdaten inkl. eingebetteter Textur-Assets (Mission 4.1). */
 function realProject(name: string): TestBundle {
   const modelRaw = JSON.parse(readFileSync(SOURCE_MODEL_PATH, 'utf8')) as Record<string, unknown>;
   const document: MoodLabProjectDocument = {
     schemaVersion: 1,
     modelRef: {
-      source: 'packages/figura-format/data/source-model.json',
+      source: 'packages/figura-format/data/demo.bbmodel.json',
       bones: [
         { uuid: 'b-root', name: 'Root', parent: null },
         { uuid: 'b-head', name: 'Head', parent: 'b-root' },
@@ -132,7 +132,8 @@ describe('Projektspeicher (vollstaendige Daten inkl. eingebetteter Assets)', () 
     // Vollstaendiges Dokument, inkl. eingebetteter Texturen (data:-URLs)
     expect(loaded!.document).toEqual(readProjectDocument(document as unknown));
     const textures = (loaded!.document.modelRef!.raw as { textures: { source: string }[] }).textures;
-    expect(textures.length).toBe(2);
+    // Eigener Demo-Koerper: alle Texturen vollstaendig (Werte: genau eine 32x32-Textur).
+    expect(textures.length).toBeGreaterThanOrEqual(1);
     expect(textures[0]!.source.startsWith('data:image/png;base64,')).toBe(true);
     expect(loaded!.document.animations.map((a) => a.name)).toEqual(['Roundtrip', 'ZweiteAnimation']);
   });
@@ -151,7 +152,8 @@ describe('Projektspeicher (vollstaendige Daten inkl. eingebetteter Assets)', () 
     expect(restored).not.toBeNull();
     expect(restored!.document).toEqual(store1 ? readProjectDocument(document as unknown) : null);
     expect(restored!.document.modelRef!.bones.map((b) => b.name)).toEqual(['Root', 'Head']);
-    expect((restored!.document.modelRef!.raw as { textures: unknown[] }).textures.length).toBe(2);
+    // Eigener Demo-Koerper: genau eine eingebettete 32x32-Textur (data:-URL).
+    expect((restored!.document.modelRef!.raw as { textures: { source: string }[] }).textures.map((t) => t.source.startsWith('data:image/png;base64,'))).toEqual([true]);
     expect(restored!.document.animations.length).toBe(2);
   });
 
@@ -297,7 +299,8 @@ describe('Projektimport/-export (versioniertes .moodlab.json)', () => {
     expect(result.warnings).toEqual([]);
     expect(result.project.document).toEqual(readProjectDocument(document as unknown));
     const textures = (result.project.document.modelRef!.raw as { textures: { source: string }[] }).textures;
-    expect(textures[1]!.source.startsWith('data:image/png;base64,')).toBe(true);
+    expect(textures.length).toBeGreaterThanOrEqual(1);
+    expect(textures[0]!.source.startsWith('data:image/png;base64,')).toBe(true);
   });
 
   it('weist fremde schemaVersionen und kaputtes JSON mit verstaendlichen Fehlern ab', async () => {

@@ -20,8 +20,7 @@ import {
   snapTime,
   uniqueAnimationName,
 } from './editorModel';
-import { buildMoodEntry } from '../data/library';
-import rawMoodAnimations from '../data/mood-animations.json';
+import { buildMoodEntry, MOOD_LIBRARY } from '../data/library';
 
 function clipWithKeyframes(): AnimationClip {
   return {
@@ -76,9 +75,10 @@ describe('editorModel: Dokument-Aufbau', () => {
   });
 
   it('moodAnimationToClip konvertiert echte Bibliotheksdaten in den Kern-Clip', () => {
-    const entry = buildMoodEntry(rawMoodAnimations[0], 'Fearbase');
+    const first = MOOD_LIBRARY[0]!;
+    const entry = buildMoodEntry(first.source, first.name);
     const clip = moodAnimationToClip(entry.source);
-    expect(clip.name).toBe('Fearbase');
+    expect(clip.name).toBe('mood_neutral_subtle');
     expect(Object.keys(clip.animators).length).toBeGreaterThan(0);
     // Auswertung laeuft ausschliesslich ueber den Kern
     const pose = evaluateAt(clip, 0);

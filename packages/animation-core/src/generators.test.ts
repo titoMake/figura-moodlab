@@ -39,6 +39,21 @@ describe('Generatoren: Struktur', () => {
     expect(start?.position).toEqual(end?.position);
   });
 
+  it('Atmung pendelt im scale-Kanal um den Ruhewert 1.0 (keine Kollaps-Skalierung)', () => {
+    const clip = generateBreathing({ boneUuid: 'chest', boneName: 'Chest', duration: 4, seed: 'a', scaleAmplitude: 0.02 });
+    const scaleValues = clip.animators['chest']!.keyframes
+      .filter((k) => k.channel === 'scale')
+      .flatMap((k) => [k.data_points[0]!.x, k.data_points[0]!.y, k.data_points[0]!.z]);
+    for (const v of scaleValues) {
+      expect(Math.abs(v - 1)).toBeLessThanOrEqual(0.02 + 1e-9);
+    }
+    // Ruhewert bei Zyklusstart = 1.0 (Blockbench/Figura: Multiplikator zur Ruhegroesse)
+    const start = evaluateAt(clip, 0)['chest'];
+    expect(start?.scale?.x).toBeCloseTo(1, 5);
+    expect(start?.scale?.y).toBeCloseTo(1, 5);
+    expect(start?.scale?.z).toBeCloseTo(1, 5);
+  });
+
   it('Wippen schwingt in position.y (Maximum bei Vierteldauer)', () => {
     const clip = generateBobbing({ boneUuid: 'waist', duration: 2, amplitude: 1, rotationAmplitude: 0, seed: 'b' });
     const q = evaluateAt(clip, 0.5)['waist']?.position;

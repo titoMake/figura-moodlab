@@ -156,7 +156,7 @@ export function EditorPage() {
         <div className="ml-empty">
           <Icon name="alert" size={20} />
           <strong>Unbekannte Animation „{animationName}“</strong>
-          <span>Der Katalog kennt nur die Mood-Einträge aus source-model.json.</span>
+          <span>Der Katalog kennt nur die Mood-Einträge aus der eigenen Demo-Bibliothek (mood-animations.json).</span>
           <ButtonLink to="/editor" variant="secondary" size="sm">
             Zum Editor
           </ButtonLink>

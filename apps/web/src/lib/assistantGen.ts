@@ -178,7 +178,7 @@ export interface BodyPartGroup {
 export const BODY_PART_GROUPS: readonly BodyPartGroup[] = [
   { id: 'eyes', label: 'Augen & Lider', matches: (n) => /eye|lid|lash|underlid/.test(n) },
   { id: 'head', label: 'Kopf & Hals', matches: (n) => /head|nack|horn|ear|helmet/.test(n) },
-  { id: 'hair', label: 'Haare & Frisur', matches: (n) => /hair|bang|pony|flausch|flowees|band|crown|braid/.test(n) },
+  { id: 'hair', label: 'Haare & Frisur', matches: (n) => /hair|bang|pony|flausch|band|crown|braid/.test(n) },
   { id: 'arms', label: 'Arme & Haende', matches: (n) => /arm|hand|(^|_)l_h|(^|_)r_h|itempivot|spyglass|pivo/.test(n) },
   { id: 'legs', label: 'Beine & Fuesse', matches: (n) => /leg|feet|foot|wet/.test(n) },
   { id: 'torso', label: 'Torso & Koerper', matches: (n) => /body|chest|torso|hips|root|tail|coat|apron|breast|corat|dogtag|umhang|^bh/.test(n) },

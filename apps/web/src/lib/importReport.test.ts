@@ -5,10 +5,10 @@ import { buildAnimationExport } from './download';
 
 describe('Import-Analyse', () => {
   it('erkennt MoodLab-Exports und zaehlt die enthaltenen Daten', () => {
-    const entry = findMoodEntry('glareenergy2')!;
-    const report = buildParsedImport('glareenergy2.animation.json', 1234, JSON.parse(buildAnimationExport(entry)));
+    const entry = findMoodEntry('mood_energetic_intense')!;
+    const report = buildParsedImport('mood_energetic_intense.animation.json', 1234, JSON.parse(buildAnimationExport(entry)));
     expect(report.kind).toBe('figura-animation-export');
-    expect(report.animations).toEqual(['glareenergy2']);
+    expect(report.animations).toEqual(['mood_energetic_intense']);
     expect(report.parsed).toBe(true);
     expect(report.topLevelKeys).toContain('animation');
   });
@@ -19,13 +19,13 @@ describe('Import-Analyse', () => {
       elements: [{}, {}, {}],
       outliner: [{}, {}],
       textures: [{}],
-      animations: [{ name: 'idle' }, { name: 'Fearbase' }],
+      animations: [{ name: 'idle' }, { name: 'mood_happy_normal' }],
     });
     expect(report.kind).toBe('figura-model');
     expect(report.counts.elements).toBe(3);
     expect(report.counts.outliner).toBe(2);
     expect(report.counts.animations).toBe(2);
-    expect(report.animations).toEqual(['idle', 'Fearbase']);
+    expect(report.animations).toEqual(['idle', 'mood_happy_normal']);
   });
 
   it('markiert fremde JSON ehrlich als unbekannt', () => {

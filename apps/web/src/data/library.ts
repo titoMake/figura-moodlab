@@ -1,14 +1,39 @@
 import { z } from 'zod';
-import rawMoodAnimations from './mood-animations.json';
+import rawDemoLibrary from './mood-animations.json';
 import type { FiguraAnimation, FiguraKeyframe, TimelineBoneRow } from '../types/figura';
 import { formatDuration } from '../lib/format';
+
+/* ------------------------------------------------------------------ */
+/* Datenquelle (Mission 4.1)                                          */
+/* ------------------------------------------------------------------ */
+/*
+ * `mood-animations.json` buendelt AB JETZT ausschliesslich EIGENE, neu
+ * generierte Demo-Animationen (24 Clips, 8 Kategorien x 3 Intensitaeten,
+ * 1.298 Keyframes) auf dem eigenen Demo-Koerper
+ * `packages/figura-format/data/demo.bbmodel.json`. Erzeugt deterministisch
+ * aus `tests/own-animation-fixtures` ueber
+ * `node scripts/build-demo-library-bundle.mjs` (Quelle der Fixtures:
+ * `scripts/demo-library.mjs`). Kein Clip, keine Bone-UUID und kein
+ * Keyframe stammt aus dem privaten Avatar-Datensatz — Herkunft/Nachweis:
+ * `docs/LICENSE_ASSETS.md`.
+ *
+ * Der Dateiname bleibt bewusst unveraendert (kein Loeschen, kein
+ * History-Rewrite); der fruehere private Clip-Bestand dieser Datei ist nur
+ * noch in der Git-Historie enthalten und in `docs/LICENSE_ASSETS.md`
+ * dokumentiert.
+ */
 
 /* ------------------------------------------------------------------ */
 /* Schema-Grenze: die importierte Build-Zeit-JSON ist untrusted input. */
 /* ------------------------------------------------------------------ */
 
+/** Koordinaten duerfen als Zahl (Generator) oder String (Figura-Export) kommen. */
+const scalarSchema = z
+  .union([z.string(), z.number()])
+  .transform((value) => (typeof value === 'number' ? String(value) : value));
+
 const dataPointSchema = z
-  .object({ x: z.string(), y: z.string(), z: z.string(), w: z.string().optional() })
+  .object({ x: scalarSchema, y: scalarSchema, z: scalarSchema, w: scalarSchema.optional() })
   .passthrough();
 
 const keyframeSchema = z
@@ -35,20 +60,50 @@ export const figuraAnimationSchema = z
     uuid: z.string().min(1),
     name: z.string().min(1),
     loop: z.enum(['loop', 'once', 'hold']),
-    override: z.boolean(),
+    override: z.boolean().default(false),
     length: z.number(),
-    snapping: z.number(),
-    group_name: z.string(),
-    scope: z.number(),
+    snapping: z.number().default(24),
+    group_name: z.string().default(''),
+    scope: z.number().default(0),
     animators: z.record(z.string(), animatorSchema),
   })
   .passthrough();
 
+/* Bundleschnittstelle der erzeugten Datei `mood-animations.json`. */
+
+const bundleClipSchema = z
+  .object({
+    file: z.string().min(1),
+    name: z.string().min(1),
+    category: z.string().min(1),
+    intensity: z.string().min(1),
+    length: z.number(),
+    keyframes: z.number().int().nonnegative(),
+    bones: z.number().int().nonnegative(),
+    animation: z.unknown(),
+  })
+  .passthrough();
+
+const bundleSchema = z
+  .object({
+    format: z.literal('moodlab-demo-animation-library'),
+    format_version: z.number(),
+    generator: z.string(),
+    license: z.string(),
+    source: z.string(),
+    target_model: z.string(),
+    categories: z.array(z.string()),
+    intensities: z.array(z.string()),
+    clips: z.array(bundleClipSchema),
+  })
+  .passthrough();
+
 /* ------------------------------------------------------------------ */
-/* Mood-Taxonomie (aus dem model real abgeleitete Kategorie-Zuordnung)  */
+/* Mood-Taxonomie (8 eigene Demo-Kategorien x 3 Intensitaeten)        */
 /* ------------------------------------------------------------------ */
 
 export type MoodCategoryId =
+  | 'neutral'
   | 'angst'
   | 'angespannt'
   | 'froehlich'
@@ -64,143 +119,68 @@ export interface MoodCategory {
 }
 
 export const MOOD_CATEGORIES: readonly MoodCategory[] = [
+  { id: 'neutral', label: 'Neutral', summary: 'Ruhige Grundhaltung ohne starke Emotion.' },
   { id: 'angst', label: 'Angst', summary: 'Zurückgenommene, verunsicherte Haltung.' },
   { id: 'angespannt', label: 'Angespannt', summary: 'Kontrollierte Anspannung, bereit für den naechsten Reiz.' },
   { id: 'froehlich', label: 'Fröhlich', summary: 'Offene, aufgeweckte Grundstimmung.' },
   { id: 'genervt', label: 'Genervt', summary: 'Gedaempfte Irritation ohne Ausbruch.' },
   { id: 'ausgelaugt', label: 'Ausgelaugt', summary: 'Erschöpfte Haltung, reduzierte Energie.' },
   { id: 'energetisch', label: 'Energetisch', summary: 'Dynamische, vorwärtsgewandte Haltung.' },
-  { id: 'wut', label: 'Wut', summary: 'Gebündelte Aggression, dominante Mimik.' },
+  { id: 'wut', label: 'Wut', summary: 'Gebündelte Aggression, dominante Haltung.' },
 ] as const;
 
-type VariantId = 'base' | 'glare1' | 'glare2';
-
-const CATEGORY_BY_ANIMATION: Readonly<Record<string, MoodCategoryId>> = {
-  Fearbase: 'angst',
-  glarefear1: 'angst',
-  glarefear2: 'angst',
-  Tensebase: 'angespannt',
-  glaretense1: 'angespannt',
-  glaretense2: 'angespannt',
-  Happybase: 'froehlich',
-  glarehappy1: 'froehlich',
-  glarehappy2: 'froehlich',
-  Annoybase: 'genervt',
-  glareannoy1: 'genervt',
-  glareannoy2: 'genervt',
-  Exhaustbase: 'ausgelaugt',
-  glareexhaust1: 'ausgelaugt',
-  glareexhaust2: 'ausgelaugt',
-  Energybase: 'energetisch',
-  glareenergy1: 'energetisch',
-  glareenergy2: 'energetisch',
-  Madbase: 'wut',
-  glaremad1: 'wut',
-  glaremad2: 'wut',
+/** Fixture-Kategorie (Dateiname/Generator) -> UI-Kategorie. */
+const CATEGORY_BY_FIXTURE: Readonly<Record<string, MoodCategoryId>> = {
+  neutral: 'neutral',
+  scared: 'angst',
+  tense: 'angespannt',
+  happy: 'froehlich',
+  annoyed: 'genervt',
+  exhausted: 'ausgelaugt',
+  energetic: 'energetisch',
+  angry: 'wut',
 };
 
-const VARIANT_BY_ANIMATION: Readonly<Record<string, VariantId>> = {
-  Fearbase: 'base',
-  glarefear1: 'glare1',
-  glarefear2: 'glare2',
-  Tensebase: 'base',
-  glaretense1: 'glare1',
-  glaretense2: 'glare2',
-  Happybase: 'base',
-  glarehappy1: 'glare1',
-  glarehappy2: 'glare2',
-  Annoybase: 'base',
-  glareannoy1: 'glare1',
-  glareannoy2: 'glare2',
-  Exhaustbase: 'base',
-  glareexhaust1: 'glare1',
-  glareexhaust2: 'glare2',
-  Energybase: 'base',
-  glareenergy1: 'glare1',
-  glareenergy2: 'glare2',
-  Madbase: 'base',
-  glaremad1: 'glare1',
-  glaremad2: 'glare2',
+type VariantId = 'subtle' | 'normal' | 'intense';
+
+const VARIANT_BY_INTENSITY: Readonly<Record<string, VariantId>> = {
+  subtle: 'subtle',
+  normal: 'normal',
+  intense: 'intense',
 };
 
 const VARIANT_LABEL: Readonly<Record<VariantId, string>> = {
-  base: 'Basis-Loop',
-  glare1: 'Glare 1',
-  glare2: 'Glare 2',
+  subtle: 'Zurueckhaltend',
+  normal: 'Normal',
+  intense: 'Intensiv',
 };
 
-/**
- * Verbatim-Extrakt aus der vorherigen MoodLab-Datenanalyse: jede Beschreibung
- * benennt nur belegbare Fakten (echte Bone-Gruppen, echte Kanaele/Zeiten).
- */
-const DESCRIPTION_BY_ANIMATION: Readonly<Record<string, string>> = {
-  Fearbase:
-    'Dauerhafte Angst-Basis (Loop) mit Keyframes über Kopf, Ohren, Arm- und Beinketten, der vierfachen Schwanzkette Tail–Tail4 und vier Unterlid-Bones.',
-  glarefear1:
-    'Fear-Glare Einzelanimation mit Schwerpunkt auf Kopf, REye/LEye und Lider-/Wimpern-Bones, dazu Ohren und Schwanz-Spitzen.',
-  glarefear2:
-    'Kompaktere Fear-Glare über Head, Augen und Lider sowie Tail/Tail3 — die Zweitvariante im Angst-Set.',
-  Tensebase:
-    'Angespannte Basis mit Keyframes auf Kopf, Wimpern, Ohren, Body, Armkette, Tail/Tail2 und der Unterlid-Gruppe.',
-  glaretense1:
-    'Tense-Glare über Head, REye/LEye, Wimpern und Tail — kurzer, kontrollierter Akzent.',
-  glaretense2:
-    'Zweite Tense-Glare mit Fokus auf Head, Breasts2, Tail2 und den vier Unterlid-Bones.',
-  Happybase:
-    'Fröhliche Basis (Loop) über Kopf, Wimpern, Ohren, Body, Tail bis Tail3 und die Unterlid-Gruppe.',
-  glarehappy1:
-    'Happy-Glare über Head, Augen, Lider/Wimpern, Tail/Tail2 und Unterlid-Bones.',
-  glarehappy2:
-    'Zweite Happy-Glare über Head, LeftEyelid, Ohren, Breasts2, Tail und Tail3.',
-  Annoybase:
-    'Genervte Basis (Loop) über Head, Wimpern, Ohren, Body, Armkette, Tail/Tail2 und Unterlid-Gruppe.',
-  glareannoy1:
-    'Annoy-Glare über Head, REye/LEye, Breasts2, Tail2 und Unterlid-Bones.',
-  glareannoy2:
-    'Zweite Annoy-Glare, rein rotationsbasiert über Head, Wimpern, Ohren und Tail.',
-  Exhaustbase:
-    'Ausgelaugte Basis (Loop) mit den meisten animierten Bones des Sets: Head, Augen, Wimpern, Ohren, Body, Breasts2, Tail bis Tail3, Armkette und Unterliden.',
-  glareexhaust1:
-    'Exhaust-Glare über Head, Eyelids, Wimpern und Breasts2 — bewusst reduziert.',
-  glareexhaust2:
-    'Zweite Exhaust-Glare über Head, LeftEyelid, Breasts2, Tail und Tail2.',
-  Energybase:
-    'Energetische Basis mit der dichtesten Keyframe-Verteilung des Sets (Loop über 1 s) über Head, Augen, Wimpern, Ohren, Body, Tail bis Tail3, Armkette und Unterliden.',
-  glareenergy1:
-    'Energy-Glare über Head, REye/LEye, Ohren, Body und Tail.',
-  glareenergy2:
-    'Zweite Energy-Glare, rein rotationsbasiert über Head, Wimpern, Body, Tail und Armkette.',
-  Madbase:
-    'Statische Wut-Basis (Loop über 0 s): sechs Keyframes direkt auf t=0 an den Wimpern- und Unterlid-Bones.',
-  glaremad1:
-    'Mad-Glare über REye/LEye, Wimpern und die vier Unterlid-Bones — reine Mimik-Animation.',
-  glaremad2:
-    'Zweite Mad-Glare mit dem gleichen Mimik-Set wie glaremad1 (Augen, Wimpern, Unterliden).',
-};
-
-/** Die Reihenfolge des MoodLab-Katalogs (21 Eintraege, nach Kategorie gruppiert). */
+/** Die Reihenfolge des Demo-Katalogs (24 Eintraege, nach Kategorie gruppiert). */
 export const MOOD_ANIMATION_ORDER: readonly string[] = [
-  'Fearbase',
-  'glarefear1',
-  'glarefear2',
-  'Tensebase',
-  'glaretense1',
-  'glaretense2',
-  'Happybase',
-  'glarehappy1',
-  'glarehappy2',
-  'Annoybase',
-  'glareannoy1',
-  'glareannoy2',
-  'Exhaustbase',
-  'glareexhaust1',
-  'glareexhaust2',
-  'Energybase',
-  'glareenergy1',
-  'glareenergy2',
-  'Madbase',
-  'glaremad1',
-  'glaremad2',
+  'mood_neutral_subtle',
+  'mood_neutral_normal',
+  'mood_neutral_intense',
+  'mood_happy_subtle',
+  'mood_happy_normal',
+  'mood_happy_intense',
+  'mood_scared_subtle',
+  'mood_scared_normal',
+  'mood_scared_intense',
+  'mood_tense_subtle',
+  'mood_tense_normal',
+  'mood_tense_intense',
+  'mood_annoyed_subtle',
+  'mood_annoyed_normal',
+  'mood_annoyed_intense',
+  'mood_exhausted_subtle',
+  'mood_exhausted_normal',
+  'mood_exhausted_intense',
+  'mood_energetic_subtle',
+  'mood_energetic_normal',
+  'mood_energetic_intense',
+  'mood_angry_subtle',
+  'mood_angry_normal',
+  'mood_angry_intense',
 ] as const;
 
 /* ------------------------------------------------------------------ */
@@ -224,10 +204,39 @@ export interface MoodEntry {
   channels: string[];
   description: string;
   source: FiguraAnimation;
+  sourceFile: string;
 }
 
 function keyframesOf(animation: FiguraAnimation): FiguraKeyframe[] {
   return Object.values(animation.animators).flatMap((animator) => animator.keyframes ?? []);
+}
+
+/** Zerlegt `mood_<kategorie>_<intensitaet>`; wird gegen die Bundle-Metadaten geprueft. */
+function splitClipName(name: string): { category: string; intensity: string } {
+  const match = /^mood_([a-z]+)_([a-z]+)$/.exec(name);
+  if (!match) {
+    throw new Error(`[MoodLab] Unerwarteter Demo-Clip-Name "${name}" (erwartet: mood_<kategorie>_<intensitaet>)`);
+  }
+  return { category: match[1]!, intensity: match[2]! };
+}
+
+/**
+ * Beschreibung ausschliesslich aus real messbaren Clip-Daten abgeleitet
+ * (eigener generierter Clip — keine uebernommenen Beschreibungstexte).
+ */
+function describeEntry(
+  categoryLabel: string,
+  variantLabel: string,
+  animatedBones: string[],
+  channels: string[],
+  length: number,
+): string {
+  const boneList = animatedBones.join(', ');
+  return (
+    `Eigener, prozedural generierter Demo-Clip (${categoryLabel}, ${variantLabel}) auf dem ` +
+    `Demo-Koerper demo.bbmodel.json: ${animatedBones.length} animierte(s) Bone(s)` +
+    `${boneList ? ` (${boneList})` : ''}, Kanaele ${channels.join(', ')}, Laenge ${formatDuration(length)}.`
+  );
 }
 
 export function buildMoodEntry(raw: unknown, expectedName: string): MoodEntry {
@@ -236,8 +245,9 @@ export function buildMoodEntry(raw: unknown, expectedName: string): MoodEntry {
   if (animation.name !== expectedName) {
     throw new Error(`[MoodLab] Unerwartete Animation "${animation.name}" an Position ${expectedName}`);
   }
-  const category = CATEGORY_BY_ANIMATION[animation.name];
-  const variant = VARIANT_BY_ANIMATION[animation.name];
+  const { category: fixtureCategory, intensity } = splitClipName(animation.name);
+  const category = CATEGORY_BY_FIXTURE[fixtureCategory];
+  const variant = VARIANT_BY_INTENSITY[intensity];
   if (!category || !variant) {
     throw new Error(`[MoodLab] Keine Kategorie-Zuordnung für "${animation.name}"`);
   }
@@ -252,12 +262,13 @@ export function buildMoodEntry(raw: unknown, expectedName: string): MoodEntry {
         ? `Loop · ${formatDuration(animation.length)}`
         : 'Loop · ohne feste Länge'
       : 'One-shot';
+  const categoryLabel = MOOD_CATEGORIES.find((c) => c.id === category)?.label ?? category;
 
   return {
     id: animation.name.toLowerCase(),
     name: animation.name,
     category,
-    categoryLabel: MOOD_CATEGORIES.find((c) => c.id === category)?.label ?? category,
+    categoryLabel,
     variant,
     variantLabel: VARIANT_LABEL[variant],
     loop: animation.loop,
@@ -268,20 +279,40 @@ export function buildMoodEntry(raw: unknown, expectedName: string): MoodEntry {
     animatedBoneCount: animatedBones.length,
     animatedBones,
     channels,
-    description: DESCRIPTION_BY_ANIMATION[animation.name] ?? '',
+    description: describeEntry(categoryLabel, VARIANT_LABEL[variant], animatedBones, channels, animation.length),
     source: animation,
+    sourceFile: `tests/own-animation-fixtures/${fixtureCategory}-${intensity}.animation.json`,
   };
 }
 
-function buildLibrary(): MoodEntry[] {
-  const raw = rawMoodAnimations as unknown[];
-  if (!Array.isArray(raw) || raw.length !== MOOD_ANIMATION_ORDER.length) {
-    throw new Error(`[MoodLab] mood-animations.json muss genau ${MOOD_ANIMATION_ORDER.length} Eintraege enthalten`);
-  }
-  return MOOD_ANIMATION_ORDER.map((name, index) => buildMoodEntry(raw[index], name));
+interface BundleClip {
+  name: string;
+  file: string;
+  animation: unknown;
 }
 
-export const MOOD_LIBRARY: readonly MoodEntry[] = buildLibrary();
+function buildLibrary(): { entries: MoodEntry[]; targetModel: string } {
+  const bundle = bundleSchema.parse(rawDemoLibrary);
+  const clips = bundle.clips as unknown as BundleClip[];
+  if (!Array.isArray(clips) || clips.length !== MOOD_ANIMATION_ORDER.length) {
+    throw new Error(`[MoodLab] mood-animations.json muss genau ${MOOD_ANIMATION_ORDER.length} Eintraege enthalten`);
+  }
+  const entries = MOOD_ANIMATION_ORDER.map((name, index) => {
+    const clip = clips[index];
+    if (!clip || clip.name !== name) {
+      throw new Error(`[MoodLab] Clip-Reihenfolge bricht bei Position ${index}: "${clip?.name}" statt "${name}"`);
+    }
+    return buildMoodEntry(clip.animation, name);
+  });
+  return { entries, targetModel: bundle.target_model };
+}
+
+const LIBRARY = buildLibrary();
+
+/** Modell, auf dem die Demo-Clips erzeugt wurden (eigener Demo-Koerper). */
+export const DEMO_MODEL_PATH: string = LIBRARY.targetModel;
+
+export const MOOD_LIBRARY: readonly MoodEntry[] = LIBRARY.entries;
 
 export function findMoodEntry(name: string): MoodEntry | undefined {
   return MOOD_LIBRARY.find((entry) => entry.name.toLowerCase() === name.toLowerCase());
@@ -308,7 +339,7 @@ export interface TimelineData {
   isStaticPose: boolean;
 }
 
-/** Echte Timeline-Struktur für den Editor: eine Zeile je animiertem Bone. */
+/** Echte Timeline-Struktur fuer den Editor: eine Zeile je animiertem Bone. */
 export function timelineFor(entry: MoodEntry): TimelineData {
   const rows: TimelineBoneRow[] = [];
   for (const animator of Object.values(entry.source.animators)) {

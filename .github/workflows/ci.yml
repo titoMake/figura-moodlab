@@ -38,6 +38,9 @@ jobs:
       - name: Test-Suites ausfuehren
         run: pnpm -r test
 
+      - name: Asset-Gate (automatisierter Release-Check)
+        run: node scripts/asset-gate.mjs --fail-on-blocking
+
       - name: Sicherheits-Check (npm/pnpm audit, mindestens high)
         run: pnpm audit --audit-level high
 
@@ -87,6 +90,9 @@ jobs:
           fi
           echo "Verzeichnis: $dir"
           echo "dir=$dir" >> "$GITHUB_OUTPUT"
+
+      - name: Release-Artefakt-Scan (blockt private Modelldaten)
+        run: node scripts/asset-gate.mjs --release-scan "${{ steps.site.outputs.dir }}"
 
       - name: Pages-Artefakt hochladen (unveraendert)
         uses: actions/upload-pages-artifact@v3

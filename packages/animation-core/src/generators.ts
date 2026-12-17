@@ -105,8 +105,14 @@ function animatorFrom(internal: InternalOptions, keyframes: Keyframe[]): Animato
   };
 }
 
-/** Sinus-Sample-Liste ueber einen vollen Zyklus (Start = Ende => loop-glaettet). */
-function sineSamples(internal: InternalOptions, channel: Channel, amplitude: Vec3, samples: number): Keyframe[] {
+/**
+ * Sinus-Sample-Liste ueber einen vollen Zyklus (Start = Ende => loop-glaettet).
+ *
+ * `center` ist der Ruhewert des Kanals: Position/Rotation pendeln um 0,
+ * der Skalierungs-Kanal pendelt in .bbmodel/Figura um 1 (Multiplikator zur
+ * Ruheskala — siehe generateEyelidBlink mit vec3(1, open, 1)).
+ */
+function sineSamples(internal: InternalOptions, channel: Channel, amplitude: Vec3, samples: number, center: Vec3 = vec3(0, 0, 0)): Keyframe[] {
   const out: Keyframe[] = [];
   for (let i = 0; i < samples; i += 1) {
     const t = (i / samples) * internal.duration;
@@ -116,7 +122,11 @@ function sineSamples(internal: InternalOptions, channel: Channel, amplitude: Vec
         internal,
         t,
         channel,
-        vec3(amplitude.x * Math.sin(phase), amplitude.y * Math.sin(phase), amplitude.z * Math.sin(phase)),
+        vec3(
+          center.x + amplitude.x * Math.sin(phase),
+          center.y + amplitude.y * Math.sin(phase),
+          center.z + amplitude.z * Math.sin(phase),
+        ),
         'catmullrom',
       ),
     );
@@ -127,7 +137,7 @@ function sineSamples(internal: InternalOptions, channel: Channel, amplitude: Vec
 export interface BreathingOptions extends GeneratorBaseOptions {
   /** Auslenkung in Position (z = Brust vor/zurueck). */
   positionAmplitude?: number;
-  /** Auslenkung der Skalierung. */
+  /** Auslenkung der Skalierung (um den Ruhe-Multiplikator 1.0). */
   scaleAmplitude?: number;
   /** Samples pro Atemzyklus (Default 12). */
   samples?: number;
@@ -141,7 +151,7 @@ export function generateBreathing(options: BreathingOptions): AnimationClip {
   const samples = Math.max(4, options.samples ?? 12);
   const keyframes = [
     ...sineSamples(internal, 'position', vec3(0, posAmp * 0.4, posAmp), samples),
-    ...sineSamples(internal, 'scale', vec3(scaleAmp, scaleAmp, scaleAmp), samples),
+    ...sineSamples(internal, 'scale', vec3(scaleAmp, scaleAmp, scaleAmp), samples, vec3(1, 1, 1)),
   ];
   return makeClip(internal, { [internal.boneUuid]: animatorFrom(internal, keyframes) });
 }

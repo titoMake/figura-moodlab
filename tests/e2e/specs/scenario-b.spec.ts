@@ -14,8 +14,8 @@ test.describe('Szenario B — Bibliothek', () => {
     await expect(page.getByRole('heading', { name: /Animationsbibliothek/ })).toBeVisible();
 
     // 2. Mood-Animation suchen (echter Katalog, Suchfeld)
-    await page.getByLabel('Animation suchen').fill('glareenergy2');
-    const card = page.locator('.ml-card').filter({ hasText: 'glareenergy2' }).first();
+    await page.getByLabel('Animation suchen').fill('mood_energetic_intense');
+    const card = page.locator('.ml-card').filter({ hasText: 'mood_energetic_intense' }).first();
     await expect(card).toBeVisible();
 
     // 3. Vorschau: Katalog-Vorschau zeigt echte Keyframe-/Bone-Zahlen aus dem Figura-Export
@@ -26,7 +26,7 @@ test.describe('Szenario B — Bibliothek', () => {
 
     // 4. Im Editor oeffnen
     await card.getByRole('link', { name: /Im Editor öffnen/ }).click();
-    await expect(page).toHaveURL('/editor/glareenergy2');
+    await expect(page).toHaveURL('/editor/mood_energetic_intense');
     await expect(page.getByLabel('Wiedergabe')).toBeVisible();
     await expect(page.locator('button.ml-etimeline__kf').first()).toBeVisible();
 
@@ -52,7 +52,7 @@ test.describe('Szenario B — Bibliothek', () => {
     const exportedPath = await saveDownload(download, 'scenario-b-edited-animation.json');
     const ex = readJson(exportedPath);
     expect(ex.format).toBe('figura-animation');
-    expect(ex.animation.name.toLowerCase()).toContain('glareenergy2');
+    expect(ex.animation.name.toLowerCase()).toContain('mood_energetic_intense');
     const values = collectAxisValues(ex.animation);
     expect(values.some((v) => Math.abs(v - newX) < 1e-9), `Export enthaelt neuen Wert ${newX}`).toBeTruthy();
     expect(countKeyframes(ex.animation)).toBeGreaterThan(0);

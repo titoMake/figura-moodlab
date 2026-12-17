@@ -16,10 +16,10 @@ const FEATURES: readonly FeatureRow[] = [
     note: 'Neues Projekt, Projektdatei öffnen, Avatar importieren, Schnellstart — alle Aktionen real verdrahtet.',
   },
   {
-    feature: 'Animationsbibliothek (21 Einträge)',
+    feature: 'Animationsbibliothek (24 eigene Demo-Einträge)',
     route: '/library',
     state: 'live',
-    note: 'Echte Daten aus source-model.json, Suche, Kategoriefilter, Karten-/Listenansicht.',
+    note: 'Eigene Demo-Daten (mood-animations.json), Suche, Kategoriefilter, Karten-/Listenansicht.',
   },
   {
     feature: 'JSON-Download je Animation',
@@ -29,7 +29,7 @@ const FEATURES: readonly FeatureRow[] = [
   },
   {
     feature: 'Timeline-Editor mit Keyframes',
-    route: '/editor/glareenergy2',
+    route: '/editor/mood_energetic_intense',
     state: 'live',
     note: 'Echte Bone-Tracks, Ticks, Detailwerte pro Keyframe.',
   },
@@ -117,8 +117,9 @@ export function StatusPage() {
       <Card
         title="Datenherkunft"
         description={
-          'Alle Animationen stammen verbatim aus packages/figura-format/data/source-model.json und sind per ' +
-          'Import zur Build-Zeit eingebettet; Abweichungen gibt es bewusst keine.'
+          'Alle Animationen der Bibliothek stammen aus der eigenständig generierten Demo-Bibliothek ' +
+          '(tests/own-animation-fixtures, eigener Demo-Körper demo.bbmodel.json) und sind per Import zur ' +
+          'Build-Zeit eingebettet; verwaendete Altbestandsdaten sind daraus entfernt.'
         }
       />
     </div>

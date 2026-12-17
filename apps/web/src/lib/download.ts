@@ -75,7 +75,8 @@ export function buildAnimationExport(entry: MoodEntry): string {
     format_version: EXPORT_FORMAT_VERSION,
     generator: GENERATOR,
     provenance: {
-      source: 'packages/figura-format/data/source-model.json',
+      source: 'tests/own-animation-fixtures',
+      model: 'packages/figura-format/data/demo.bbmodel.json',
       animation_name: entry.name,
       category: entry.category,
     },

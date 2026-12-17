@@ -82,7 +82,7 @@ export function LibraryPage() {
   return (
     <div className="ml-page">
       <header className="ml-page-head">
-        <p className="ml-eyebrow">Datenbasis: source-model.json</p>
+        <p className="ml-eyebrow">Datenbasis: eigene Demo-Bibliothek (mood-animations.json)</p>
         <div className="ml-page-head__row">
           <h1 className="ml-page-title">Animationsbibliothek</h1>
           <Badge tone="accent" mono>
@@ -91,9 +91,11 @@ export function LibraryPage() {
           <Badge mono>{LIBRARY_STATS.keyframeTotal} Keyframes</Badge>
         </div>
         <p className="ml-subtle">
-          Alle Einträge stammen aus dem Figura-Export <code>packages/figura-format/data/source-model.json</code> und
-          werden zur Build-Zeit statisch eingebettet — Kategorie, Dauer, Loop-Modus und Beschreibung sind aus den
-          echten Animationsdaten abgeleitet.
+          Alle Einträge stammen aus der <strong>eigenständig generierten</strong> Demo-Bibliothek{' '}
+          <code>apps/web/src/data/mood-animations.json</code> (eigener Demo-Körper{' '}
+          <code>packages/figura-format/data/demo.bbmodel.json</code>, 24 Clips, 8 Kategorien × 3 Intensitäten) und werden
+          zur Build-Zeit statisch eingebettet — Kategorie, Dauer, Loop-Modus und Beschreibung sind aus den echten
+          Animationsdaten abgeleitet. Keine fremden übernommenen Animationsdaten.
         </p>
       </header>
 
@@ -110,7 +112,7 @@ export function LibraryPage() {
         <div style={{ minWidth: 260, flex: '1 1 260px' }}>
           <TextField
             label="Animation suchen"
-            placeholder="z. B. glareenergy2"
+            placeholder="z. B. mood_energetic_intense"
             hint="Filtert Name und Beschreibung"
             value={query}
             onChange={(event) => setQuery(event.target.value)}

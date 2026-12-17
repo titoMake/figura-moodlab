@@ -47,7 +47,7 @@ export function AppShell() {
       <footer className="ml-footer">
         <span>MoodLab 0.1.0 · Figura Animation Studio</span>
         <span>
-          Datenbasis: <code>packages/figura-format/data/source-model.json</code> — {LIBRARY_STATS.animationCount}{' '}
+          Datenbasis: <code>apps/web/src/data/mood-animations.json</code> (eigener Demo-Körper) — {LIBRARY_STATS.animationCount}{' '}
           Mood-Animationen, {LIBRARY_STATS.keyframeTotal} Keyframes
         </span>
         <Link to="/design">Design-System</Link>

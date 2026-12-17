@@ -26,7 +26,7 @@ test.describe('Szenario H — Figura-Kompatibilitaet', () => {
 
   test('H2 reale Animation im Browser bearbeiten + exportieren', async ({ page }) => {
     // Echte Keyframe-Daten aus dem Figura-Export (Katalog glueht den Export ein)
-    await page.goto('/editor/glareenergy2');
+    await page.goto('/editor/mood_energetic_intense');
     const markers = page.locator('button.ml-etimeline__kf');
     await expect(markers.first()).toBeVisible();
     const countBefore = await markers.count();

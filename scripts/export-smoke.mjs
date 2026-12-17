@@ -21,15 +21,17 @@ const root = new URL('..', import.meta.url).pathname;
 const dl = await import(pathToFileURL(join(root, 'apps/web/src/lib/download.ts')).href);
 const fmt = await import(pathToFileURL(join(root, 'packages/figura-format/dist/index.js')).href);
 
-const modelRaw = JSON.parse(readFileSync(join(root, 'packages/figura-format/data/source-model.json'), 'utf8'));
-const mood = JSON.parse(readFileSync(join(root, 'apps/web/src/data/mood-animations.json'), 'utf8'));
-const chosenNames = ['glareenergy2', 'Madbase', 'glarefear1'];
-const chosen = chosenNames.map((name) => {
-  const entry = mood.find((a) => a.name === name);
-  if (!entry) throw new Error(`Animation ${name} nicht in mood-animations.json`);
-  return entry;
+const modelRaw = JSON.parse(readFileSync(join(root, 'packages/figura-format/data/demo.bbmodel.json'), 'utf8'));
+// Mission 4.1: eigener Demo-Koerper + eigene 24-Clip-Demo-Bibliothek.
+const bundle = JSON.parse(readFileSync(join(root, 'apps/web/src/data/mood-animations.json'), 'utf8'));
+const chosenNames = ['mood_energetic_intense', 'mood_angry_normal', 'mood_scared_subtle'];
+const sources = chosenNames.map((name) => {
+  const clip = bundle.clips.find((c) => c.animation.name === name || c.animation.uuid === name);
+  const byName = bundle.clips.find((c) => c.name === name);
+  const anim = clip?.animation ?? byName?.animation;
+  if (!anim) throw new Error(`Animation ${name} nicht in der eigenen Demo-Bibliothek`);
+  return { kind: 'raw', raw: anim };
 });
-const sources = chosen.map((raw) => ({ kind: 'raw', raw }));
 
 const outDir = process.argv[2] ?? join(tmpdir(), 'figura-moodlab-smoke');
 mkdirSync(outDir, { recursive: true });

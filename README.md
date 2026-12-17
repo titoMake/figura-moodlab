@@ -1,16 +1,25 @@
 # Figura Mood-Animationen · Vorschau
 
-Interaktive 3D-Vorschau der 18 Mood-Animationen (Angst, Angespannt, Fröhlich, Genervt, Ausgelaugt, Energetisch) für Justins Figura-Avatar — im Stil seiner Wut-Animationen (`Madbase`/`glaremad`).
+> **Stand Dezember 2026 (Mission 4.1):** Diese App zeigt ausschliesslich
+> **eigene Demo-Daten** — einen eigenständig modellierten Demo-Koerper
+> (`packages/figura-format/data/demo.bbmodel.json`, MIT) und **24 eigenständig
+> generierte Animationen** (8 Kategorien x 3 Intensitaeten, `mood_*`) aus
+> `tests/own-animation-fixtures` / `apps/web/src/data/mood-animations.json`.
+> Die frueher hier beschriebenen Animationsdaten des privaten Avatars sind aus
+> Anwendungsdarstellung und Auslieferung entfernt (Bestandsaufnahme und
+> Restklaerung: `docs/LICENSE_ASSETS.md`).
+
+Interaktive 3D-Vorschau der Mood-Animationen (Angst, Angespannt, Fröhlich, Genervt, Ausgelaugt, Energetisch, Wut, Neutral) auf dem eigenen Demo-Koerper.
 
 **Live:** https://titoMake.github.io/figura-moodlab/
 
-Bedienung: Animation wählen, Play/Pause, Zeitregler zum Frame-genauen Scrubben. Alles läuft offline im Browser (kein Server nötig), das Modell samt Texturen ist eingebettet.
+Bedienung: Animation wählen, Play/Pause, Zeitregler zum Frame-genauen Scrubben. Alles läuft offline im Browser (kein Server nötig), das Modell samt Textur ist eingebettet.
 
-Technisch: `.bbmodel`-Animationen, in Three.js gerendert (1/24-Raster, Keyframes `catmullrom`/`linear`) — gleiche Struktur wie die Original-Animationen im Modell. Die Quelldateien Animationen, Generator und Doku liegen im Branch `docs/mood-animationen` von `justintime2k/Justins-wundertuetuet`.
+Technisch: `.bbmodel`-Animationen, in Three.js gerendert (1/24-Raster, Keyframes `catmullrom`/`linear`). *Historischer Kontext:* das Projekt begann mit Mood-Animationen fuer einen privaten Figura-Avatar (Branch `docs/mood-animationen` von `justintime2k/Justins-wundertuetuet`); diese fremden Animationsdaten sind nicht Teil der Anwendung mehr (Status: `docs/LICENSE_ASSETS.md`).
 
 ## Monorepo und gemeinsamer Animations-Kern
 
-Arbeits-Checkout: `apps/web` (Vite/React-Bibliotheks- und Editor-UI), `packages/animation-core` (gemeinsamer Animations-Kern), `packages/figura-format` (bbmodel-Parse/Serialisierung), `packages/mcp-server` (Werkzeug-Oberfläche), `index.html` (separater Three.js-Viewer, unverändert).
+Arbeits-Checkout: `apps/web` (Vite/React-Bibliotheks- und Editor-UI), `packages/animation-core` (gemeinsamer Animations-Kern), `packages/figura-format` (bbmodel-Parse/Serialisierung), `packages/mcp-server` (Werkzeug-Oberfläche), `index.html` (separater Three.js-Viewer, inzwischen ebenfalls auf dem eigenen Demo-Koerper).
 
 Der Animations-Kern (`@moodlab/animation-core`) ist die einzige Wahrheit für Auswertung (`evaluateAt`), Interpolation (`linear`/`catmullrom`), Edit-Operationen (`clip-ops`) und das gemeinsame, versionierte Projektformat `.moodlab.json` (`schemaVersion` 1, siehe `project-schema.ts`). Web-App und MCP-Server binden ihn statisch über `workspace:*` ein. Fehlt das Paket, endet Build/Start hart — es gibt bewusst keine stummen Ersatz-Implementierungen mehr. Gemeinsame Auswertung beider Pfade ist per Integrationstest bewiesen (`packages/mcp-server/test/shared-core-e2e.test.ts`).
 

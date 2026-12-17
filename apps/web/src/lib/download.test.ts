@@ -23,10 +23,17 @@ import {
 } from './download';
 import { formatBytes, formatDuration } from './format';
 
-const SOURCE_MODEL_PATH = fileURLToPath(new URL('../../../../packages/figura-format/data/source-model.json', import.meta.url));
+/**
+ * Export-Tests gegen den EIGENEN Demo-Koerper (Mission 4.1):
+ * `packages/figura-format/data/demo.bbmodel.json` ist die neue
+ * Standard-Modellquelle fuer App und Exporte — eigene Daten, MIT.
+ */
+const DEMO_MODEL_PATH = fileURLToPath(
+  new URL('../../../../packages/figura-format/data/demo.bbmodel.json', import.meta.url),
+);
 
 function loadModelRaw(): JsonObject {
-  return JSON.parse(readFileSync(SOURCE_MODEL_PATH, 'utf8')) as JsonObject;
+  return JSON.parse(readFileSync(DEMO_MODEL_PATH, 'utf8')) as JsonObject;
 }
 
 function rawSources(entries: readonly MoodEntry[]): AnimationSource[] {
@@ -55,7 +62,7 @@ describe('Formatierung', () => {
 
 describe('Animations-Export', () => {
   it('exportiert die Originaldaten (uuid, animators, keyframes) reproduzierbar', () => {
-    const entry = findMoodEntry('glareenergy2')!;
+    const entry = findMoodEntry('mood_energetic_intense')!;
     const first = buildAnimationExport(entry);
     const second = buildAnimationExport(entry);
     expect(second).toBe(first);
@@ -66,9 +73,9 @@ describe('Animations-Export', () => {
       animation: { name: string; uuid: string; animators: Record<string, { keyframes?: unknown[] }>; length: number };
     };
     expect(parsed.format).toBe('figura-animation');
-    expect(parsed.provenance.source).toBe('packages/figura-format/data/source-model.json');
-    expect(parsed.animation.name).toBe('glareenergy2');
-    expect(parsed.animation.length).toBeCloseTo(1.04167, 5);
+    expect(parsed.provenance.source).toBe('tests/own-animation-fixtures');
+    expect(parsed.animation.name).toBe('mood_energetic_intense');
+    expect(parsed.animation.length).toBeCloseTo(0.935, 5);
     expect(parsed.animation.uuid).toBe(entry.source.uuid);
     expect(Object.keys(parsed.animation.animators).length).toBe(Object.keys(entry.source.animators).length);
 
@@ -80,20 +87,20 @@ describe('Animations-Export', () => {
   });
 
   it('benennt Exportdateien stabil', () => {
-    const entry = findMoodEntry('Madbase')!;
-    expect(animationExportFilename(entry)).toBe('Madbase.animation.json');
+    const entry = findMoodEntry('mood_angry_normal')!;
+    expect(animationExportFilename(entry)).toBe('mood_angry_normal.animation.json');
   });
 });
 
 describe('Einzel-Animationsdatei (Blockbench/Figura animations[]-Format)', () => {
   it('exportiert den unveraenderten animations[]-Eintrag und liest ihn mit toClip wieder', () => {
-    const entry = findMoodEntry('glareenergy2')!;
+    const entry = findMoodEntry('mood_energetic_intense')!;
     const text = buildAnimationEntryFile(entry.source as unknown as JsonObject);
     // Reproduzierbar: gleicher Stand -> byte-identisch
     expect(buildAnimationEntryFile(entry.source as unknown as JsonObject)).toBe(text);
 
     const raw = JSON.parse(text) as JsonObject;
-    expect(raw['name']).toBe('glareenergy2');
+    expect(raw['name']).toBe('mood_energetic_intense');
     expect(raw['uuid']).toBe(entry.source.uuid);
     expect(raw['loop']).toBe(entry.source.loop);
     expect(raw['snapping']).toBe(entry.source.snapping);
@@ -102,19 +109,21 @@ describe('Einzel-Animationsdatei (Blockbench/Figura animations[]-Format)', () =>
 
     // Der getestete Parser liest das Format zurueck
     const clip = toClip(raw, 'animation');
-    expect(clip.name).toBe('glareenergy2');
+    expect(clip.name).toBe('mood_energetic_intense');
     expect(clip.length).toBeCloseTo(entry.source.length, 6);
     const keyframeCount = Object.values(clip.animators).reduce((sum, a) => sum + a.keyframes.length, 0);
     expect(keyframeCount).toBe(entry.keyframeCount);
   });
 
   it('reintegriert die Einzeldatei verlustfrei in eine .bbmodel (validateExport-Roundtrip)', () => {
-    const entry = findMoodEntry('glarefear1')!;
+    const entry = findMoodEntry('mood_scared_subtle')!;
     const text = buildAnimationEntryFile(entry.source as unknown as JsonObject);
     const raw = JSON.parse(text) as JsonObject;
     const modelRaw = loadModelRaw();
     // Modell ohne diese Animation + Einzeldatei als integrierte Animation
-    const animations = (modelRaw['animations'] as unknown[]).filter((a) => (a as JsonObject)['name'] !== entry.name);
+    const animations = ((modelRaw['animations'] as unknown[] | undefined) ?? []).filter(
+      (a) => (a as JsonObject)['name'] !== entry.name,
+    );
     modelRaw['animations'] = animations as never;
 
     const out = buildBbmodelExport({ modelRaw, animations: [{ kind: 'raw', raw }] });
@@ -122,7 +131,7 @@ describe('Einzel-Animationsdatei (Blockbench/Figura animations[]-Format)', () =>
     expect(out.validation.ok).toBe(true);
 
     const reparsed = parseBbmodel(JSON.parse(out.text));
-    const integrated = (reparsed.document.clips.find((c) => c.name === entry.name)!);
+    const integrated = reparsed.document.clips.find((c) => c.name === entry.name)!;
     expect(integrated.uuid).toBe(entry.source.uuid);
     expect(Object.values(integrated.animators).reduce((s, a) => s + a.keyframes.length, 0)).toBe(entry.keyframeCount);
     // Der wieder ausgeschriebene Eintrag ist roh-identisch (nichts entfernt)
@@ -131,18 +140,19 @@ describe('Einzel-Animationsdatei (Blockbench/Figura animations[]-Format)', () =>
   });
 
   it('benennt Einzel-Animationsdateien stabil', () => {
-    expect(animationEntryFilename('Madbase')).toBe('Madbase.anim.json');
+    expect(animationEntryFilename('mood_angry_normal')).toBe('mood_angry_normal.anim.json');
   });
 });
 
 describe('.bbmodel-Export mit integrierten Animationen', () => {
-  const selected = ['glareenergy2', 'Madbase', 'glarefear1'].map((name) => findMoodEntry(name)!);
+  const selected = ['mood_energetic_intense', 'mood_angry_normal', 'mood_scared_subtle'].map((name) => findMoodEntry(name)!);
 
   it('validiert den kompletten Export-Roundtrip mit validateExport (ok)', () => {
     const out = buildBbmodelExport({ modelRaw: loadModelRaw(), animations: rawSources(selected), fileName: 'avatar.bbmodel' });
     expect(out.validation.ok).toBe(true);
-    expect(out.validation.summary.textures).toBe(51);
-    expect(out.animationNames).toEqual(['glareenergy2', 'Madbase', 'glarefear1']);
+    // Eigener Demo-Koerper: genau eine eigene 32x32-Textur
+    expect(out.validation.summary.textures).toBe(1);
+    expect(out.animationNames).toEqual(['mood_energetic_intense', 'mood_angry_normal', 'mood_scared_subtle']);
     expect(out.notes.some((n) => n.code === 'animation_raw_fields_preserved')).toBe(true);
   });
 
@@ -185,15 +195,18 @@ describe('.bbmodel-Export mit integrierten Animationen', () => {
     }
   });
 
-  it('entfernt nicht modellierte Felder nicht stillschweigend (visible_box etc. bleiben)', () => {
+  it('entfernt nicht modellierte Felder nicht stillschweigend (alle Rohwurzel-Felder bleiben)', () => {
     const modelRaw = loadModelRaw();
-    const preservedKeys = ['visible_box', 'variable_placeholders', 'multi_file_ruleset', 'variable_placeholder_buttons', 'timeline_setups', 'unhandled_root_fields'];
+    const knownModelKeys = new Set(['meta', 'resolution', 'elements', 'groups', 'outliner', 'textures', 'animations']);
+    const extraKeys = Object.keys(modelRaw).filter((key) => !knownModelKeys.has(key));
     const out = buildBbmodelExport({ modelRaw, animations: rawSources(selected) });
     const rawOut = JSON.parse(out.text) as JsonObject;
-    for (const key of preservedKeys) {
+    for (const key of extraKeys) {
       expect(rawOut[key]).toEqual(modelRaw[key]);
     }
-    expect(out.notes.some((n) => n.code === 'unmodelled_fields_preserved')).toBe(true);
+    expect(out.notes.some((n) => n.code === 'unmodelled_fields_preserved')).toBe(extraKeys.length > 0);
+    // Der Demo-Koerper zeigt mindestens die Modell-Urkernfelder
+    expect(Object.keys(rawOut)).toEqual(expect.arrayContaining(['meta', 'resolution', 'elements', 'groups', 'outliner', 'textures']));
   });
 
   it('dokumentiert catmullrom sichtbar statt es zu verstecken', () => {
@@ -215,17 +228,18 @@ describe('.bbmodel-Export mit integrierten Animationen', () => {
   });
 
   it('fuehrt editor-bearbeitete Clips mit ihren Original-Rohfeldern zusammen (kein stiller Feldverlust)', () => {
-    const entry = findMoodEntry('glareenergy2')!;
+    const entry = findMoodEntry('mood_energetic_intense')!;
+    // Roh-Eintrag erst integrieren (Rohfelder wie group_name/scope vorhanden)
+    const modelRaw = loadModelRaw();
+    modelRaw['animations'] = [entry.source as unknown as JsonObject] as never;
     const clip = toClip(entry.source as unknown as JsonObject, 'edit');
     clip.length = 1.234;
-    const out = buildBbmodelExport({ modelRaw: loadModelRaw(), animations: [{ kind: 'clip', clip }] });
-    const rawOut = (JSON.parse(out.text)['animations'] as unknown[]).find((a) => (a as JsonObject)['name'] === 'glareenergy2') as JsonObject;
+    const out = buildBbmodelExport({ modelRaw, animations: [{ kind: 'clip', clip }] });
+    const rawOut = (JSON.parse(out.text)['animations'] as unknown[]).find((a) => (a as JsonObject)['name'] === 'mood_energetic_intense') as JsonObject;
     expect(rawOut['length']).toBeCloseTo(1.234, 6);
-    // Rohfelder aus der .bbmodel bleiben erhalten
+    // Rohfelder des eigenen Demo-Clips bleiben erhalten
     expect(rawOut['scope']).toBe(entry.source.scope);
     expect(rawOut['group_name']).toBe(entry.source.group_name);
-    expect(rawOut['blend_weight']).toBe(entry.source.blend_weight);
-    expect(rawOut['anim_time_update']).toBe(entry.source.anim_time_update);
     expect(out.notes.some((n) => n.code === 'clip_rebuild')).toBe(true);
   });
 
@@ -262,7 +276,7 @@ describe('ZIP-Struktur (echt: CRC32 + Zentralverzeichnis)', () => {
 });
 
 describe('Figura-Avatar-Paket (echtes ZIP, Wiki-Modulstruktur)', () => {
-  const selected = ['glareenergy2', 'Madbase'].map((name) => findMoodEntry(name)!);
+  const selected = ['mood_energetic_intense', 'mood_angry_normal'].map((name) => findMoodEntry(name)!);
   const pkg = buildFiguraAvatarPackage({
     name: 'MoodLab Testavatar',
     description: 'Automatisch gebautes Testpaket',
@@ -275,8 +289,8 @@ describe('Figura-Avatar-Paket (echtes ZIP, Wiki-Modulstruktur)', () => {
       'avatar.json',
       'avatar.bbmodel',
       'moodlab_control.lua',
-      'animations/glareenergy2.anim.json',
-      'animations/Madbase.anim.json',
+      'animations/mood_energetic_intense.anim.json',
+      'animations/mood_angry_normal.anim.json',
       'manifest.json',
     ]);
     expect(pkg.fileName).toBe('moodlab-testavatar.figura.zip');
@@ -294,12 +308,12 @@ describe('Figura-Avatar-Paket (echtes ZIP, Wiki-Modulstruktur)', () => {
     const zipped = readZipEntries(pkg.bytes);
     const bbmodelText = new TextDecoder().decode(zipped[1]!.data);
     const reparsed = parseBbmodel(JSON.parse(bbmodelText));
-    expect(reparsed.model.textures.length).toBe(51);
+    expect(reparsed.model.textures.length).toBe(1);
     const clipNames = reparsed.document.clips.map((c) => c.name);
     // Integrierte Animationen sind vorhanden; Modell-eigene Animationen
     // werden nicht stillschweigend entfernt
-    expect(clipNames).toContain('Madbase');
-    expect(clipNames).toContain('glareenergy2');
+    expect(clipNames).toContain('mood_angry_normal');
+    expect(clipNames).toContain('mood_energetic_intense');
     expect(clipNames.length).toBeGreaterThanOrEqual(2);
     const validation = validateExport(reparsed.document, reparsed.model, { raw: JSON.parse(bbmodelText) });
     expect(validation.ok).toBe(true);
@@ -327,8 +341,13 @@ describe('Figura-Avatar-Paket (echtes ZIP, Wiki-Modulstruktur)', () => {
 
 describe('Lua-Steuerung (nur lineare Interpolation, sichtbar dokumentiert)', () => {
   it('referenziert Figuras Animations-API und dokumentiert nur lineare Interpolation', () => {
-    const linearOnly = MOOD_LIBRARY.filter((entry) => !hasInterpolation(entry, 'catmullrom'))[0]!;
-    const lua = buildFiguraLuaControl({ modelPath: 'avatar', animations: rawSources([linearOnly]) });
+    // Eigener Demo-Clip, dessen Keyframes linear normalisiert werden (Test-Szenario).
+    const base = findMoodEntry('mood_neutral_normal')!;
+    const linearRaw = structuredClone(base.source) as unknown as JsonObject;
+    for (const animator of Object.values((linearRaw['animators'] ?? {}) as Record<string, { keyframes: { interpolation: string }[] }>)) {
+      for (const kf of animator.keyframes ?? []) kf.interpolation = 'linear';
+    }
+    const lua = buildFiguraLuaControl({ modelPath: 'avatar', animations: [{ kind: 'raw', raw: linearRaw }] });
     expect(lua).toContain('INTERPOLATION: NUR LINEAR');
     expect(lua).toContain('Alle uebergebenen Keyframes sind linear');
     expect(lua).toContain('function MoodLab.play');
@@ -377,11 +396,11 @@ describe('Kategorie- und Bibliotheks-Archive', () => {
     expect(archive.entries.filter((e) => e.startsWith('animations/')).length).toBe(3);
   });
 
-  it('Gesamtbibliothek-Archiv enthaelt alle 21 Animationen', () => {
+  it('Gesamtbibliothek-Archiv enthaelt alle 24 eigenen Demo-Animationen', () => {
     const archive = buildLibraryArchive(MOOD_LIBRARY);
     expect(archive.fileName).toBe('moodlab-bibliothek-gesamt.zip');
     expect(archive.entries.filter((e) => e.startsWith('animations/')).length).toBe(LIBRARY_STATS.animationCount);
-    expect(LIBRARY_STATS.animationCount).toBe(21);
+    expect(LIBRARY_STATS.animationCount).toBe(24);
   });
 
   it('Laufzeit-Pfad: Gesamtbibliothek-Archiv ueber die echte Bibliothek', async () => {
@@ -391,7 +410,7 @@ describe('Kategorie- und Bibliotheks-Archive', () => {
       animationCount: number;
       categories: string[];
     };
-    expect(manifest.animationCount).toBe(21);
+    expect(manifest.animationCount).toBe(24);
     expect(manifest.categories.length).toBe(MOOD_CATEGORIES.length);
   });
 

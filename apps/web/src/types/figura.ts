@@ -1,6 +1,6 @@
 /**
  * Figura model/animation shapes as they appear in
- * packages/figura-format/data/source-model.json (Blockbench/figura exports).
+ * packages/figura-format/data/demo.bbmodel.json (Blockbench/figura exports).
  * Values are kept as strings where the source format keeps them as strings,
  * so exported .json files stay byte-faithful to the source model.
  */

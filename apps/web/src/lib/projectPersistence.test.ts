@@ -32,15 +32,15 @@ import {
 } from './projectStore';
 
 const SOURCE_MODEL_PATH = fileURLToPath(
-  new URL('../../../../packages/figura-format/data/source-model.json', import.meta.url),
+  new URL('../../../../packages/figura-format/data/demo.bbmodel.json', import.meta.url),
 );
 
-/** Reale Modell-Rohdaten inkl. Texturen aus dem echten Quellmodell. */
+/** Eigene Demo-Modell-Rohdaten inkl. Textur aus dem eigenen Demo-Koerper (Mission 4.1). */
 function realModelRaw(): Record<string, unknown> {
   return JSON.parse(readFileSync(SOURCE_MODEL_PATH, 'utf8')) as Record<string, unknown>;
 }
 
-/** Baut `count` valide Clips: 21 Bibliotheks-Clips + benannte Kopien. */
+/** Baut `count` valide Clips: 24 eigene Bibliotheks-Clips + benannte Kopien. */
 function makeClips(count: number): AnimationClip[] {
   const clips: AnimationClip[] = MOOD_LIBRARY.map((entry) => moodAnimationToClip(entry.source));
   let i = 0;
@@ -68,7 +68,7 @@ function realProjectDocument(name: string, animationCount: number): MoodLabProje
       updatedAt: '2026-01-01T00:00:00.000Z',
     },
     modelRef: {
-      source: 'packages/figura-format/data/source-model.json',
+      source: 'packages/figura-format/data/demo.bbmodel.json',
       bones: [
         { uuid: 'b-root', name: 'Root', parent: null },
         { uuid: 'b-head', name: 'Head', parent: 'b-root' },
@@ -187,50 +187,50 @@ describe('Mission 3 – Projekt-Persistenz (Task A)', () => {
   });
 });
 
-describe('Mission 3 – Szenario D (Datenkonsistenz 22 vs 21)', () => {
-  it('Editor-Clips entsprechen den Dokument-Animationen (22), nicht den statischen Bibliotheks-Clips (21)', () => {
-    const doc = realProjectDocument('Szenario D', 22);
-    // Die Datei zeigt 22 Animationen …
-    expect(doc.animations).toHaveLength(22);
+describe('Mission 3 – Szenario D (Datenkonsistenz 25 vs 24)', () => {
+  it('Editor-Clips entsprechen den Dokument-Animationen (25), nicht den statischen Bibliotheks-Clips (24)', () => {
+    const doc = realProjectDocument('Szenario D', 25);
+    // Die Datei zeigt 25 Animationen …
+    expect(doc.animations).toHaveLength(25);
 
-    // … die alte Editor-Ansicht begrenzte stets auf die 21 Clips der Bibliothek.
-    expect(MOOD_LIBRARY).toHaveLength(21);
+    // … die alte Editor-Ansicht begrenzte stets auf die 24 Clips der Bibliothek.
+    expect(MOOD_LIBRARY).toHaveLength(24);
 
     // Reparierte Zuordnung: Editor zeigt exakt die Dokument-Animationen.
     const clips = buildEditorProjectClips(doc);
-    expect(clips).toHaveLength(22);
-    expect(countEditorAnimations(doc)).toBe(22);
+    expect(clips).toHaveLength(25);
+    expect(countEditorAnimations(doc)).toBe(25);
     expect(countEditorAnimations(doc)).not.toBe(MOOD_LIBRARY.length);
 
     const view = buildEditorView(doc);
-    expect(view.clipCount).toBe(22);
-    expect(view.document.clips).toHaveLength(22);
+    expect(view.clipCount).toBe(25);
+    expect(view.document.clips).toHaveLength(25);
     expect(view.bones.length).toBeGreaterThan(0);
   });
 
   it('Anzeigezaehler (animationNames) und Dateizaehler (documents.animations) stimmen ueberein', async () => {
     const persisted = new Map<string, string>();
     const persistence = new ProjectPersistence({ storeBackend: createMemoryBackend({ data: persisted }) });
-    const original = realProjectDocument('Konsistenz', 22);
+    const original = realProjectDocument('Konsistenz', 25);
     const saved = await persistence.saveDocument(original, { source: 'import' });
 
     const reopened = await persistence.open(saved.id);
     // Szenario-D-Invariante: beide Zaehler muessen exakt gleich sein.
-    expect(reopened!.document.animations).toHaveLength(22);
-    expect(reopened!.animationNames).toHaveLength(22);
+    expect(reopened!.document.animations).toHaveLength(25);
+    expect(reopened!.animationNames).toHaveLength(25);
     expect(reopened!.animationNames).toEqual(reopened!.document.animations.map((a) => a.name));
 
-    // Und die Editor-Ansicht zeigt ebenfalls 22 (nicht 21).
-    expect(buildEditorProjectClips(reopened!.document)).toHaveLength(22);
+    // Und die Editor-Ansicht zeigt ebenfalls 25 (nicht 24).
+    expect(buildEditorProjectClips(reopened!.document)).toHaveLength(25);
   });
 
-  it('Datei-Import (buildDocumentFromFile) uebernimmt ein .moodlab.json mit 22 Animationen verlustfrei', () => {
-    const original = realProjectDocument('Import 22', 22);
+  it('Datei-Import (buildDocumentFromFile) uebernimmt ein .moodlab.json mit 25 Animationen verlustfrei', () => {
+    const original = realProjectDocument('Import 25', 25);
     const text = JSON.stringify(original);
-    const built = buildDocumentFromFile(JSON.parse(text), 'import-22.moodlab.json');
+    const built = buildDocumentFromFile(JSON.parse(text), 'import-25.moodlab.json');
     expect(built).not.toBeNull();
-    expect(built!.animations).toHaveLength(22);
-    expect(buildEditorProjectClips(built!)).toHaveLength(22);
+    expect(built!.animations).toHaveLength(25);
+    expect(buildEditorProjectClips(built!)).toHaveLength(25);
     // Modell-/Texturblock bleibt erhalten.
     expect(built!.modelRef!.raw).toBeTruthy();
     expect((built!.modelRef!.raw as { textures?: unknown[] }).textures?.length).toBeGreaterThan(0);
@@ -258,7 +258,9 @@ describe('Mission 3 – Szenario D (Datenkonsistenz 22 vs 21)', () => {
     expect(built).not.toBeNull();
     expect(built!.animations).toHaveLength(4);
     expect(built!.modelRef!.raw).toBeTruthy();
-    expect((built!.modelRef!.raw as { textures?: unknown[] }).textures?.length).toBe(2);
+    expect((built!.modelRef!.raw as { textures?: unknown[] }).textures?.length).toBe(
+      (modelRaw['textures'] as unknown[]).slice(0, 2).length,
+    );
     expect(built!.modelRef!.source).toBe('model.bbmodel');
   });
 });
