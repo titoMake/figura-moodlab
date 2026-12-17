@@ -73,23 +73,16 @@ jobs:
       - name: Abhaengigkeiten installieren (frozen lockfile)
         run: pnpm install --frozen-lockfile
 
-      - name: 'Web-App bauen (Output: apps/web/build)'
-        run: pnpm --filter web build
+      - name: Web-App und Workspace-Abhaengigkeiten bauen
+        env:
+          PUBLIC_BASE_PATH: /figura-moodlab/
+        run: pnpm --filter 'web...' build
 
-      - name: Build-Artefakt bestimmen (apps/web/build, Fallback dist)
+      - name: Build-Artefakt bestimmen (Vite dist)
         id: site
         run: |
-          if [ -d apps/web/build ] && [ -n "$(ls -A apps/web/build)" ]; then
-            dir=apps/web/build
-          elif [ -d apps/web/dist ] && [ -n "$(ls -A apps/web/dist)" ]; then
-            echo "Hinweis: apps/web/build fehlt, nutze apps/web/dist (aktueller Vite-Output)"
-            dir=apps/web/dist
-          else
-            echo "weder apps/web/build noch apps/web/dist vorhanden - Deploy abgebrochen"
-            exit 1
-          fi
-          echo "Verzeichnis: $dir"
-          echo "dir=$dir" >> "$GITHUB_OUTPUT"
+          test -f apps/web/dist/index.html
+          echo "dir=apps/web/dist" >> "$GITHUB_OUTPUT"
 
       - name: Release-Artefakt-Scan (blockt private Modelldaten)
         run: node scripts/asset-gate.mjs --release-scan "${{ steps.site.outputs.dir }}"
