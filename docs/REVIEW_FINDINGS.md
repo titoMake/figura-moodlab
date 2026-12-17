@@ -170,3 +170,60 @@ das erweiterte scripts/smoke.mjs (Lauf endet real mit `SMOKE OK`).
      verifiziert; im Desktop-Browser verhaelt er sich identisch (Framework-
      eigener Code, nicht selbstgeschrieben).
 
+
+--- 
+
+## Wave 5 — titoMake (Bugfix-Findings REV-016/REV-017 + Assistent + Pages)
+
+### REV-016 (Timeline-Scrub-Freeze) — Finalbefund
+
+Vorher (runtime): `scrollFraction 0.3 -> playhead left: 125px` (starr),
+`0.5/0.7/0.9 -> 125px` (immer am Clip-Ende); nach Play/Pause 0/10 Scrubs.
+Nachher (gleicher Clip `glareenergy2`, `innerStyleWidth` KEIN Floor-Fehler
+mehr): `frac=0.3/0.5/0.7/0.9 -> playhead=241.8/401/560.2/719.4px`,
+Zeit `0,188/0,433/0,678/0,924 s` (vorher unerreichbar rechts von ~15%).
+PRE == POST Play/Pause, `spread=478px expected≈478px -> PASS`.
+
+Ursache (Tier-1 bewiesen): `min-width:100%` der Breite (CSS) ohne passende
+Pixel-Zeitskala im `clip.length * zoom`-Bereich, dazu ungeklaelter
+`Math.max(..., 240)`-Floor in `AnimationEditor.tsx`. KEIN Play/Pause-Reset-
+Bug: `wave5-probe2-rev016.mjs` (frische Koordinaten) bewies identische
+Scrub-Werte vor und nach Space-Space-Play/Pause. Fix, Kern der Aenderung:
+`effectiveTimelineScale`/`trackXToTime`/`timeToTrackX` in
+`apps/web/src/lib/timelineGeometry.ts` mit gemessener Lane-Offset-Verankerung
+(`ResizeObserver`), atomar fuer Rallyline, Ticks, Marker und Scrub.
+
+### REV-017 (Zahlen-Koerzierung auf 0) — Finalbefund
+
+Vorher (runtime): `commitAxis(Number(''))` -> `setValueForSelection('x', 0)`,
+Keyframe-Wert auf 0 gesetzt, ohne Fehlerhinweis; `fill('')` nach `1e999`
+(boolean nur: `Number('')===0`). Jetzt: `apps/web/src/lib/numberInput.ts`
+(`parseKeyframeNumber`) — leere Eingabe `Wert (leer) ist keine Zahl`,
+nicht endlicher Wert (`1e999` ueber `toFiniteValue`) abgelehnt, ueber Ausser-
+halb-Limit (±1e6 fuer Koerperpositionen) abgelehnt. Nachher (Browser):
+`alert text: "Wert (leer) ist keine Zahl — leere Eingabe wird abgelehnt."`,
+`input value after empty+Enter: "-2"` (Wert bleibt exakt erhalten, keine
+0-Koerzierung), Re-Select des selben Keyframes: `"-2"`, gueltiger Wert
+`42.5` committet weiterhin. Unit-Tests: `apps/web/src/lib/numberInput.test.ts`.
+
+### Neue Artefakte (dieser Welle) — Katalog
+
+- `apps/web/src/lib/timelineGeometry.ts` + `.test.ts` (6 Tests)
+- `apps/web/src/lib/numberInput.ts` + `.test.ts` (9 Tests)
+- `apps/web/src/lib/assistantGen.ts` + `.test.ts` (22 Tests)
+- `apps/web/src/components/AnimatorAssistant.tsx` (Route `/assistant`)
+- `apps/web/vite.config.ts` (`PUBLIC_BASE_PATH`-Bridge), `apps/web/src/main.tsx`
+  (Router-Basename aus `BASE_URL`), `scripts/validate-pages-subpath.mjs`
+- Geaendert: `apps/web/src/components/AnimationEditor.tsx` (Fit-Skala +
+  Atom-Mapping + `commitAxis`/`commitTime`-Validierung), `apps/web/src/App.tsx`
+  (Assistent-Route), `apps/web/src/components/AppShell.tsx` (NAVI-Eintrag),
+  `apps/web/src/routes/EditorPage.tsx` (`?clip=`-Uebergabe),CSS/
+  `styles/components.css` (Assistent-Layout).
+
+### Sonstiges
+
+- `pnpm audit`: 3 moderate (`css-what` ueber `apps/docs>astro>svgo`) — kein
+  Runtime-Pfad des Web- oder MCP-Produkts betroffen, hier bewusst unbehandelt.
+- `tests/e2e` wurde aus Scope-Gruenden NICHT angefasst; die dortige `G4b`-
+  Markierung `test.fail()` bleibt unveraendert, obwohl das dokumentierte
+  Verhalten jetzt produziert wird (Erwartung dort deckt sich mit dem Fix).

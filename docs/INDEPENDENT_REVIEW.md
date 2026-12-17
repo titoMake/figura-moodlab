@@ -134,3 +134,33 @@
 | **total** | **17** |
 
 The static review pass (REV-001...REV-015) read the branch diff without executing any code ("278/278 gruen", "SMOKE OK", audit clean remained ledger-attested; strongest static corroboration: test counts matched claimed totals file by file). REV-016 and REV-017 were appended afterwards from real runtime observations made by the same wave's Playwright and benchmark runs against the built `apps/web/dist`; they carry (runtime) in their title and are not static findings.
+
+--- 
+
+## Wave 5 — titoMake (Ergaenzung zur unabhaengigen Ueberpruefung zu REV-016/017)
+
+REV-016 und REV-017 sind aus der vorhergehenden Wave als ehrliche Runtime-
+Funde eingetragen; beide wurden in dieser Welle angegangen und mit echten
+Laeufen validiert (nicht erneut statisch erschlossen). Status:
+
+- **REV-016** — Behoben. Korrigierte Ursache: kein Play-/Pause-bezogener
+  Reset, sondern Breiten-Clamp gegen die Piximal-Zeitspanne
+  (`clamped Explorer 0.3/0.5/0.7/0.9`), erklaert durch `wave5-probe2-rev016.mjs`.
+  Danach: `spread=478px expected≈478px` (identisch vor und nach
+  Play/Pause), siehe `docs/PROGRESS.md`/`apps/web/src/lib/timelineGeometry.test.ts`.
+- **REV-017** — Behoben mit `parseKeyframeNumber` + `role="alert"`-Fehler-
+  meldung; echter Browser-Beweis: `X value after empty+Enter: "-2"` (keine
+  0-Koerzierung) + `alert text: "Wert (leer) ist keine Zahl — leere Eingabe
+  wird abgelehnt."`, gegen `apps/web/src/lib/numberInput.test.ts` abgedeckt.
+
+Weiteres (sachliche Bestandsaufnahme zu dieser Welle, nichts davon loescht
+die vorigen REV-Kontexte): Ein gefuehrter Animations-Assistent (11
+Generatortypen, echte Kern-Posevorschau mittels `evaluateAt`, Eingabe der
+fertigen Animation in die existierende Editor-Session) sowie die
+GitHub-Pages-Subpath-Kompatibilitaet mit `vite`-`base` ueber
+`PUBLIC_BASE_PATH` und einem echten Artefakte-Check
+(`scripts/validate-pages-subpath.mjs`). Test-/Build-Stand 315/315 (Basis
+278 + 37 neue Tests) und `pnpm build` gruen. `pnpm audit` fuehrt weiterhin 3
+moderate `css-what`-Meldungen ausschliesslich in der `apps/docs`/`astro`-
+Toolchain ohne Runtime-Bezug zum ausgelieferten Produkt; nichts daran wurde
+in dieser Welle verandert.

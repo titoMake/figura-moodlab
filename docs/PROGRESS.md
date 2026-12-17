@@ -265,3 +265,89 @@ vor `pnpm -r test` ausfuehren (sonst klares Fehlersignal).
   (animation-core 62 + figura-format 16 + renderer 21 + mcp-server 53 +
   apps/web 126 = 278), EXIT 0 — identisch zum Ausgangsstand; nichts ausser
   apps/docs (plus Append in diesen beiden Ledger-Dateien) angefasst.
+
+--- 
+
+## Wave 5 — titoMake (REV-016/017-Bugfix + Animations-Assistent + Pages-Subpath)
+
+Eigenes, ehrlich abgegrenztes Abschnitts-Append — nichts aus Wave 1-4 geloescht.
+
+### Echt erledigt und verifiziert
+
+1. **REV-016 (Timeline-Scrub-Freeze) — behoben, Regressionstest vorhanden.**
+   Wurzelursache per drei echten Browser-Probes gegen `apps/web/dist` eingegrenzt:
+   NICHT Play/Pause-Reset, sondern Geometrie: Breiten-Floor im CSS
+   (`min-width:100%`) ohne Pixelfit der Zeitachse. Fix: `fit-Skala`
+   (`effectiveTimelineScale` ueber `max(zoom, trackWidth/duration)`) +
+   atomare `timeToTrackX`/`trackXToTime`-Rundlaeufe in
+   `apps/web/src/lib/timelineGeometry.ts` inkl. ResizeObserver-Messung des
+   Lane-Offsets. Regressionstest: `apps/web/src/lib/timelineGeometry.test.ts`
+   (6 Tests) plus echter Browser-Lauf `wave5-verify-all.mjs`:
+   `frac=0.3/0.5/0.7/0.9 -> playhead=241.8/401/560.2/719.4px`,
+   PRE == POST Play/Pause, `spread=478px expected≈478px -> PASS`,
+   4 Klicks ohne Mausbewegung landen auf 4 verschiedenen Positionen.
+
+2. **REV-017 (Zahlen-Felder coerzieren leere/ueberlaufende Werte auf 0) — behoben.**
+   Ursache: `commitAxis(Number(''))` — `Number('')===0`; overflow (`1e999`)
+   sanitisiert number-inputs auf `''` und erreicht damit dieselbe falsche 0.
+   Fix: `apps/web/src/lib/numberInput.ts` (`parseKeyframeNumber`) mit echter
+   Ablehnung inkl. `role="alert"`-Meldung (Text enthaelt `ist keine Zahl`),
+   Wert bleibt unangetastet (kein `setValueForSelection`-Call). Tests:
+   `apps/web/src/lib/numberInput.test.ts` (9 Tests) + Browser-Verifikation:
+   `X value before clear: "-2"`, `alert text: "Wert (leer) ist keine Zahl —
+   leere Eingabe wird abgelehnt."`, `input value after empty+Enter: "-2"`
+   (0-Koerzierung weg), nach erneuter Auswahl weiterhin `"-2"`,
+   gueltiger Wert `42.5` committet weiterhin korrekt.
+
+3. **Gefuehrter Animations-Assistent (Mission 2, Abschnitt 7) — real implementiert.**
+   Route `/assistant`, in `AppShell` als `Assistent` verlinkt:
+   `apps/web/src/components/AnimatorAssistant.tsx` + `apps/web/src/lib/assistantGen.ts`.
+   Alle 11 Generatortypen: `brautning|bobbing|nodding|headshake|waving|
+   trembling|blink|idle|secondary|symmetric|stagger` (exakte Kern-Exporte aus
+   `packages/animation-core/src/generators.ts`). Live-Pose via `evaluateAt`
+   (`ClipPosePanel`, Scrub + Abspielen). Koerperteil-Auswahl aus den realen
+   Bone-Namen (`mood-animations.json`). Generierter Clip wird ueber
+   `?clip=<uuid>` an die bestehende Editor-Session uebergeben. Browser-
+   Verifikation: Navi `Assistent` -> `/assistant` -> `Animation im Editor
+   erzeugen` -> `/editor?clip=4d1cfbb4-e12c-45cf-8e66-4c3c117415d7`, Editor-
+   Badge `once | 2,000 s | 429 Keyframes`, 429 echte Keyframe-Marker sichtbar
+   (editierbar, ex- und importierbar wie jeder handgemachte Clip). Verify-Lauf:
+   `TASK3 RESULT: PASS`.
+
+4. **GitHub-Pages-Subpath (Mission 2, Abschnitt 12) — geprueft+fix, autom. Check.**
+   `vite.config.ts` bekommt `base: PUBLIC_BASE_PATH` (default `/`,
+   Pages-Build `PUBLIC_BASE_PATH=/figura/moodlab/`); `src/main.tsx` leitet das
+   Router-Basename daraus ab. Echter automatisierter Check:
+   `node scripts/validate-pages-subpath.mjs` baut mit echtem BASE und prueft
+   echte Artefakte (Base-Referenzen in `index.html`, existierende Assets,
+   BASE_URL im Bundle). Lauf: `PASS Alle 3 Asset-Pfade in index.html sind
+   base-relativ (/figura/moodlab/)`, `PASS Alle referenzierten Assets
+   existieren...`, `PASS Bundle enthaelt BASE_URL /figura/moodlab/
+   (BrowserRouter-basename wirksam)`, `PASS index.html referenziert mind.
+   ein JS- und ein CSS-Asset`, `OK - Subpath-Deploy /figura/moodlab/ ist
+   real kompatibel.`
+
+### Test/Build-Stand nach Wave 5 (echte Laeufe, Ende der Welle)
+
+- `pnpm build` (Repo-Root, EXIT 0): `dist/assets/index-BRgepWxy.js
+  987.34 kB | gzip: 165.33 kB`, `vendor-Ly2zRrmZ.js 51.55 kB | gzip: 18.17 kB`,
+  `index-jSWMsZnE.css 25.56 kB | gzip: 5.22 kB`, `✓ built in 773ms`.
+- `pnpm test` (Repo-Root, EXIT 0): `62+16+21+53+163 = 315/315` ueber 5 Pakete
+  (Basis 278 + 37 neue Tests: `numberInput` 9, `timelineGeometry` 6,
+  `assistantGen` 22). Kein voriger Test verloren/geaendert.
+- `pnpm audit`: 3x moderate (`css-what` ueber `apps/docs > astro > svgo`) —
+  reine Dev-/Docs-Toolchain der Astro-Seite, keinem Runtime- oder Web-Bundle
+  zugeordnet; bewusst NICHT durch Lockfile-Churn behoben (Auftrag: keine
+  neuen Abhaengigkeiten/Lockfile-Regeneration).
+
+### Offen / ehrliche Grenzen
+
+- Automatisierte Unit-/Regressionstests decken Logik und Geometrie ab;
+  die vollstaendige Browser-Kette (Scrub vor/nach Play, Assistenten-Fluss,
+  Subpath-Assets) laeuft real ueber `wave5-verify-all.mjs` (Protokoll im
+  Run-Output oben dokumentiert), aber nicht im `tests/e2e`-Playwright-Ordner
+  (ausserhalb meiner editierbaren Scopes; dort nichts angefasst).
+- `tests/e2e/specs/scenario-g.spec.ts` (G4b) bleibt unveraendert und im
+  `test.fail()`-Zustand aus Wave 4; erwartetes Verhalten entspricht jetzt
+  genau dem Fix (Wert bleibt erhalten, `ist keine Zahl`-Alert erscheint) —
+  die `test.fail`-Markierung dort wurde aber nicht angehoben (Scope-grenze).
