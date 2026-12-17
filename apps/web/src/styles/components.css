@@ -1205,3 +1205,121 @@
 .ml-shortcuts li .ml-mono {
   color: var(--ml-c-accent);
 }
+
+/* ---------------------------------------------------------- Assistent */
+.ml-assistant {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.ml-assistant__intro h1 {
+  margin: 4px 0 8px;
+}
+
+.ml-assistant__steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  list-style: none;
+  padding: 0;
+  margin: 16px 0;
+}
+
+.ml-assistant__step button {
+  width: 100%;
+  text-align: left;
+  padding: 12px;
+  border: 1px solid var(--ml-c-line);
+  border-radius: 12px;
+  background: var(--ml-c-surface-2);
+  cursor: pointer;
+  display: grid;
+  gap: 2px;
+}
+
+.ml-assistant__step.is-active button {
+  border-color: var(--ml-c-accent);
+  box-shadow: 0 0 0 1px var(--ml-c-accent);
+}
+
+.ml-assistant__stepnum {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ml-c-accent);
+}
+
+.ml-assistant__steptitle {
+  font-weight: 600;
+}
+
+.ml-assistant__stepteaser {
+  color: var(--ml-c-text-2);
+  font-size: 13px;
+}
+
+.ml-assistant__section {
+  border: 1px solid var(--ml-c-line);
+  border-radius: 12px;
+  padding: 16px;
+  margin: 12px 0;
+}
+
+.ml-assistant__types {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 10px;
+}
+
+.ml-assistant__type {
+  display: grid;
+  gap: 4px;
+  padding: 10px;
+  border: 1px solid var(--ml-c-line);
+  border-radius: 10px;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+
+.ml-assistant__type.is-selected {
+  border-color: var(--ml-c-accent);
+  background: var(--ml-c-surface-2);
+}
+
+.ml-assistant__grid {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) minmax(260px, 1fr);
+  gap: 20px;
+}
+
+.ml-assistant__groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.ml-assistant__actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.ml-assistant__preview {
+  border: 1px solid var(--ml-c-line);
+  border-radius: 12px;
+  padding: 16px;
+  margin: 16px 0;
+}
+
+.ml-assistant__previewctl {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.ml-assistant__previewctl .ml-field {
+  flex: 1;
+}

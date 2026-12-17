@@ -1,5 +1,6 @@
 import { Route, Routes } from 'react-router-dom';
 import { AppShell } from './components/AppShell';
+import { AnimatorAssistant } from './components/AnimatorAssistant';
 import { DesignPage } from './routes/DesignPage';
 import { EditorPage } from './routes/EditorPage';
 import { HomePage } from './routes/HomePage';
@@ -17,6 +18,7 @@ export function App() {
         <Route path="library" element={<LibraryPage />} />
         <Route path="editor" element={<EditorPage />} />
         <Route path="editor/:animationName" element={<EditorPage />} />
+        <Route path="assistant" element={<AnimatorAssistant />} />
         <Route path="import" element={<ImportPage />} />
         <Route path="mcp" element={<McpPage />} />
         <Route path="status" element={<StatusPage />} />

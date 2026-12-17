@@ -13,6 +13,7 @@ import { AnimationEditor } from '../components/AnimationEditor';
 import { ButtonLink } from '../components/Button';
 import { Icon } from '../components/Icon';
 import { MOOD_LIBRARY, findMoodEntry } from '../data/library';
+import { peekAssistantClip } from '../lib/assistantGen';
 import { collectBones, documentFromClips, moodAnimationToClip } from '../lib/editorModel';
 import { listProjects } from '../lib/projectStore';
 
@@ -21,17 +22,22 @@ export function EditorPage() {
   const [searchParams] = useSearchParams();
   const projectId = searchParams.get('project');
   const project = projectId ? listProjects().find((p) => p.id === projectId) : undefined;
+  // Assistenten-Uebergabe (Mission 2, Abschnitt 7): ?clip=<uuid> haengt den
+  // im Assistenten erzeugten Kern-Clip an das Dokument an und macht ihn aktiv.
+  const assistantClipId = searchParams.get('clip');
+  const assistantClip = assistantClipId ? peekAssistantClip(assistantClipId) : null;
 
   const { document, bones, activeClipId } = useMemo(() => {
     const clips = MOOD_LIBRARY.map((entry) => moodAnimationToClip(entry.source));
+    if (assistantClip) clips.push(assistantClip);
     const doc = documentFromClips(clips, project?.name ?? 'moodlab-editor');
     const entry = animationName ? findMoodEntry(animationName) : undefined;
     return {
       document: doc,
       bones: collectBones(doc),
-      activeClipId: entry ? entry.source.uuid : clips[0]?.uuid,
+      activeClipId: assistantClip ? assistantClip.uuid : entry ? entry.source.uuid : clips[0]?.uuid,
     };
-  }, [animationName, project?.name]);
+  }, [animationName, project?.name, assistantClip]);
 
   const entry = animationName ? findMoodEntry(animationName) : undefined;
 

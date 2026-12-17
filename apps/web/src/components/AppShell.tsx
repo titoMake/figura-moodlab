@@ -6,6 +6,7 @@ const NAV_ITEMS = [
   { to: '/', label: 'Start', end: true },
   { to: '/library', label: 'Animationen', end: false },
   { to: '/editor', label: 'Editor', end: false },
+  { to: '/assistant', label: 'Assistent', end: true },
   { to: '/import', label: 'Import', end: true },
   { to: '/mcp', label: 'MCP', end: true },
   { to: '/status', label: 'Status', end: true },
