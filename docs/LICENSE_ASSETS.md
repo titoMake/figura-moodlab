@@ -174,3 +174,10 @@ pnpm -r test                            # Regression inkl. demo-model.test.ts
 Alle Generator-Aufrufe sind parameterfaehig und deterministisch: gleiche
 Argumente erzeugen byte-identische Dateien (`--out` waehlt das
 Fixture-Verzeichnis).
+
+
+## Ergänzung: ausdrücklich freigegebenes Originalmodell (2026-12-17)
+
+Der Auftraggeber hat die öffentliche Integration der konkret hochgeladenen Datei `COPYBaseModel.bbmodel` einschließlich Texturen und Animationen ausdrücklich bestätigt. Sie wird unverändert unter `apps/web/public/models/COPYBaseModel.bbmodel` abgelegt (340 Elemente, 164 Gruppen, 51 eingebettete Texturen, 18 Animationen).
+
+SHA-256: `70de2212afdf2c0957c9990d36de1f64d2393c7330710920d03e25788be58990`. Die Freigabe gilt ausschließlich für diesen Dateiinhalt; andere historische Assets bleiben im bisherigen Status. Es wird keine MIT-Neulizenzierung oder unabhängige rechtliche Prüfung behauptet. Das Asset-Gate erlaubt ausschließlich diese Datei am erwarteten Pfad und mit passendem SHA-256. Die Demo-Bibliothek bleibt dem bisherigen Demo-Rig zugeordnet; keine automatische Retargeting-Garantie.
