@@ -21,7 +21,8 @@ export function App() {
   return (
     <Routes>
       <Route element={<AppShell />}>
-        <Route index element={<HomePage />} />
+        <Route index element={<OriginalAvatarPage />} />
+        <Route path="projects" element={<HomePage />} />
         <Route path="library" element={<LibraryPage />} />
         <Route path="editor" element={<EditorEntry />} />
         <Route path="editor/:animationName" element={<EditorPage />} />

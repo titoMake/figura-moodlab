@@ -41,6 +41,7 @@ import {
   type MoodLabProjectDocument,
 } from '@moodlab/animation-core';
 import { MOOD_LIBRARY, figuraAnimationSchema } from '../data/library';
+import type { ParsedBbmodel } from '@moodlab/figura-format';
 import type { FiguraAnimation } from '../types/figura';
 import { collectBones, documentFromClips, moodAnimationToClip, type BoneInfo } from './editorModel';
 import {
@@ -304,6 +305,19 @@ export class ProjectPersistence {
       ...(options.fileName ? { fileName: options.fileName } : {}),
     });
     return this.toOpened(stored);
+  }
+
+  /** Neues Studio-Projekt mit vollständigem Original-Rig und Originalclips. */
+  async createFromModel(name: string, model: ParsedBbmodel): Promise<OpenedProject> {
+    const doc = createMoodLabProject({ name: name.trim() || 'Neues Projekt' });
+    doc.animations = structuredClone(model.document.clips);
+    doc.modelRef = {
+      source: 'COPYBaseModel.bbmodel',
+      bones: model.model.bones.map(({ uuid, name, parent }) => ({ uuid, name, parent })),
+      elements: model.model.elements.map(({ uuid, name }) => ({ uuid, name })),
+      raw: structuredClone(model.raw),
+    };
+    return this.toOpened(await this.store.save(doc, { id: nextProjectId(), source: 'neu', fileName: 'COPYBaseModel.bbmodel' }));
   }
 
   /** Speichert ein vorhandenes Dokument (vollstaendig) im echten Store. */

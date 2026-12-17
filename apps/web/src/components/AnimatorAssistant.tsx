@@ -131,7 +131,7 @@ export function AnimatorAssistant() {
     // Uebergabe in die vorhandene Editor-Session: /editor?clip=<uuid> — der
     // Clip landet im selben Dokument wie handgemachte Animationen und laesst
     // sich dort weiterbearbeiten, speichern und exportieren.
-    navigate(`/editor?clip=${encodeURIComponent(id)}`);
+    navigate(`/editor?model=demo&clip=${encodeURIComponent(id)}`);
   }
 
   return (

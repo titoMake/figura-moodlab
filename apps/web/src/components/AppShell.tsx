@@ -3,10 +3,10 @@ import { ThemeToggle } from './ThemeToggle';
 import { LIBRARY_STATS } from '../data/library';
 
 const NAV_ITEMS = [
-  { to: '/', label: 'Start', end: true },
+  { to: '/', label: 'Studio', end: true },
+  { to: '/projects', label: 'Projekte', end: true },
   { to: '/library', label: 'Animationen', end: false },
-  { to: '/editor', label: 'Editor', end: false },
-  { to: '/assistant', label: 'Assistent', end: true },
+  { to: '/assistant', label: 'Demo-Assistent', end: true },
   { to: '/import', label: 'Import', end: true },
   { to: '/mcp', label: 'MCP', end: true },
   { to: '/status', label: 'Status', end: true },
@@ -47,8 +47,7 @@ export function AppShell() {
       <footer className="ml-footer">
         <span>MoodLab 0.1.0 · Figura Animation Studio</span>
         <span>
-          Datenbasis: <code>apps/web/src/data/mood-animations.json</code> (eigener Demo-Körper) — {LIBRARY_STATS.animationCount}{' '}
-          Mood-Animationen, {LIBRARY_STATS.keyframeTotal} Keyframes
+          Standard: COPYBaseModel · 18 Originalanimationen · separate Demo-Bibliothek: {LIBRARY_STATS.animationCount} Clips
         </span>
         <Link to="/design">Design-System</Link>
       </footer>
