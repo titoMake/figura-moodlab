@@ -82,6 +82,8 @@ jobs:
         id: site
         run: |
           test -f apps/web/dist/index.html
+          # BrowserRouter deep links must serve the SPA on GitHub Pages.
+          cp apps/web/dist/index.html apps/web/dist/404.html
           echo "dir=apps/web/dist" >> "$GITHUB_OUTPUT"
 
       - name: Release-Artefakt-Scan (blockt private Modelldaten)
