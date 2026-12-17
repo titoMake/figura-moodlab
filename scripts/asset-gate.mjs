@@ -300,7 +300,7 @@ export function main() {
     if (!isApprovedAvatarFile(join(root, row.relPath))) {
       buckets.blocking.push({path: row.relPath, class: 'APPROVED_ASSET_HASH_MISMATCH', evidence: 'Modell weicht von freigegebener Datei ab'});
     } else {
-      console.log('# APPROVED_USER_ASSET ' + row.relPath);
+      if (!opts.json) console.log('# APPROVED_USER_ASSET ' + row.relPath);
     }
   }
   const summary = {
