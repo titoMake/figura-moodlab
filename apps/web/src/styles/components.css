@@ -1497,3 +1497,59 @@
 .ml-assistant__previewctl .ml-field {
   flex: 1;
 }
+
+
+/* Studio workspace: full-width editing surface, not a document/card page. */
+.ml-page.ml-editor {
+  width: 100%;
+  max-width: none;
+  padding: 12px 16px 16px;
+  margin: 0;
+}
+.ml-editor > .ml-page-head { margin-bottom: 12px; gap: 4px; }
+.ml-editor .ml-page-title { font-size: 20px; }
+.ml-editor__grid {
+  grid-template-columns: minmax(220px, 250px) minmax(0, 1fr);
+  gap: 8px;
+  align-items: stretch;
+}
+.ml-editor__side { gap: 8px; max-height: calc(100dvh - 150px); overflow-y: auto; }
+.ml-editor__main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(250px, 300px);
+  grid-template-areas: "viewport properties" "timeline timeline" "export export";
+  grid-template-rows: minmax(360px, 52vh) auto auto;
+  gap: 8px;
+  align-items: stretch;
+}
+.ml-editor__viewport-block { grid-area: viewport; overflow: hidden; }
+.ml-editor__viewport-block .ml-viewport { flex: 1; min-height: 0; }
+.ml-editor__viewport-block .ml-viewport__frame {
+  flex: 1; min-height: 0; height: auto; max-height: none; aspect-ratio: auto;
+  background: #171d20;
+}
+.ml-editor__properties { grid-area: properties; min-width: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.ml-editor__properties .ml-editor__inspector { min-width: 0; flex: 0 0 auto; }
+.ml-editor__main > [aria-label="Keyframe-Timeline"] { grid-area: timeline; min-width: 0; }
+.ml-editor__main > [aria-label="Status und Export"] { grid-area: export; min-width: 0; }
+.ml-editor .ml-card { background: var(--ml-c-surface); padding: 10px; gap: 8px; box-shadow: none; }
+.ml-editor .ml-card__title { font-size: 13px; }
+.ml-editor .ml-editor__col { gap: 8px; }
+.ml-editor .ml-editor__row { gap: 6px; flex-wrap: wrap; }
+.ml-editor .ml-transport { gap: 6px; flex-wrap: wrap; }
+.ml-editor .ml-animlist { max-height: 170px; }
+.ml-editor .ml-hierarchy__list { max-height: 220px; }
+.ml-editor .ml-etimeline__scroll { max-height: 260px; overflow: auto; }
+.ml-editor .ml-etimeline__ruler { position: sticky; top: 0; z-index: 5; }
+.ml-editor .ml-etimeline__kf { width: 10px; height: 10px; top: 10px; transform: rotate(45deg); }
+.ml-editor .ml-etimeline__kf:hover, .ml-editor .ml-etimeline__kf[aria-pressed='true'] { transform: rotate(45deg) scale(1.2); }
+@media (max-width: 1050px) {
+  .ml-editor__grid { grid-template-columns: 200px minmax(0, 1fr); }
+  .ml-editor__main { grid-template-columns: minmax(0, 1fr); grid-template-areas: "viewport" "timeline" "properties" "export"; grid-template-rows: minmax(340px, 48vh) auto auto auto; }
+  .ml-editor__properties { overflow: visible; }
+}
+@media (max-width: 650px) {
+  .ml-editor__grid { grid-template-columns: minmax(0, 1fr); }
+  .ml-editor__side { max-height: none; }
+  .ml-editor__main { grid-template-rows: 340px auto auto auto; }
+}
