@@ -1,0 +1,36 @@
+# MoodLab Animation Studio — Dokumentation
+
+> Suchbare Handbuch-Doku zum MoodLab Animation Studio (Blockbench/.bbmodel-
+> Animationen mit Timeline, KI-Assistent über MCP-Server und Export nach
+> Figura). Diese Seite ist die Agent-Startadresse der Doku-Website; alle
+> Links sind relativ zum Doku-Site-Root. Die Quellen liegen im Repo unter
+> `apps/docs/docs/` (reines Markdown).
+
+## Benutzerhandbuch
+
+- [Schnellstart](/user/schnellstart/): erstes Projekt in 5 Minuten
+- [Editor](/user/editor/): Viewport, Modellansicht, Auswahl
+- [Timeline](/user/timeline/): Keyframes, Interpolation, Loop-Modi
+- [Assistent](/user/assistant/): KI-Werkzeuge über den MCP-Server
+- [Bibliothek](/user/library/): Projekte, Presets, wiederverwendbare Clips
+- [Export nach Figura](/user/export-figura/): .bbmodel- und Lua-Export
+- [FAQ](/user/faq/)
+
+## Entwicklerdoku
+
+- [Architektur](/developer/architecture/): Pakete, Renderer, kein Backend
+- [Lokale Entwicklung](/developer/local-development/): Setup, Build, Tests
+- [Datenmodell](/developer/data-model/): Projekt-, Animations- und Keyframe-Format
+- [Contributing](/developer/contributing/): Regeln für Beiträge
+
+## Doku für KI-Agenten
+
+- [MCP-Setup](/agents/mcp-setup/): MCP-Server für Agenten & Clients anbinden
+- [Tool-Referenz](/agents/tool-reference/): 22 MCP-Tools im Detail
+- [Beispiel-Workflows](/agents/example-workflows/): typische Agenten-Abläufe
+- [Sicherheitsmodell](/agents/security-model/): Pfade, Limits, Sandbox-Regeln
+- [Repo-Regeln](/agents/repo-rules/): AGENTS.md-Ersatz, Detailversion
+
+## Referenz
+
+- [Repo-Architektur](/reference/repo-architecture/): docs/ARCHITECTURE.md aus dem Repo-Root

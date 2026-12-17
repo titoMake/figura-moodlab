@@ -1,0 +1,51 @@
+{
+  "format": "figura-animation",
+  "format_version": 1,
+  "generator": "MoodLab 0.1.0",
+  "animation": {
+    "uuid": "clip-1-mxqsm8r3",
+    "name": "E2E-A Erste Animation",
+    "length": 1,
+    "loop": "loop",
+    "override": false,
+    "snapping": 24,
+    "animators": {
+      "a8293e23-d6f2-b0ee-c001-9729a35eabbc": {
+        "name": "a8293e23-d6f2-b0ee-c001-9729a35eabbc",
+        "type": "bone",
+        "rotation_global": false,
+        "quaternion_interpolation": false,
+        "keyframes": [
+          {
+            "uuid": "kf-2-mxqsm8xf",
+            "time": 0,
+            "channel": "rotation",
+            "data_points": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              }
+            ],
+            "interpolation": "linear",
+            "color": -1
+          },
+          {
+            "uuid": "kf-3-mxqsm97r",
+            "time": 0.083334,
+            "channel": "rotation",
+            "data_points": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              }
+            ],
+            "interpolation": "linear",
+            "color": -1
+          }
+        ]
+      }
+    }
+  }
+}

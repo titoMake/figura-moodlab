@@ -1,7 +1,41 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { findMoodEntry } from '../data/library';
-import { animationExportFilename, buildAnimationExport } from './download';
+import { parseBbmodel, toClip, validateExport } from '@moodlab/figura-format';
+import type { JsonObject } from '@moodlab/figura-format';
+import { LIBRARY_STATS, MOOD_CATEGORIES, MOOD_LIBRARY, findMoodEntry, type MoodEntry } from '../data/library';
+import {
+  animationEntryFilename,
+  animationExportFilename,
+  buildAnimationEntryFile,
+  buildAnimationExport,
+  buildBbmodelExport,
+  buildCategoryArchive,
+  buildCategoryArchiveFor,
+  buildFiguraAvatarPackage,
+  buildFiguraLuaControl,
+  buildFullLibraryArchive,
+  buildLibraryArchive,
+  createZip,
+  crc32,
+  readZipEntries,
+  type AnimationSource,
+} from './download';
 import { formatBytes, formatDuration } from './format';
+
+const SOURCE_MODEL_PATH = fileURLToPath(new URL('../../../../packages/figura-format/data/source-model.json', import.meta.url));
+
+function loadModelRaw(): JsonObject {
+  return JSON.parse(readFileSync(SOURCE_MODEL_PATH, 'utf8')) as JsonObject;
+}
+
+function rawSources(entries: readonly MoodEntry[]): AnimationSource[] {
+  return entries.map((entry) => ({ kind: 'raw', raw: entry.source as unknown as JsonObject }));
+}
+
+function hasInterpolation(entry: MoodEntry, mode: string): boolean {
+  return Object.values(entry.source.animators).some((animator) => (animator.keyframes ?? []).some((kf) => kf.interpolation === mode));
+}
 
 describe('Formatierung', () => {
   it('formatiert Dauern deterministisch (de-DE)', () => {
@@ -48,5 +82,321 @@ describe('Animations-Export', () => {
   it('benennt Exportdateien stabil', () => {
     const entry = findMoodEntry('Madbase')!;
     expect(animationExportFilename(entry)).toBe('Madbase.animation.json');
+  });
+});
+
+describe('Einzel-Animationsdatei (Blockbench/Figura animations[]-Format)', () => {
+  it('exportiert den unveraenderten animations[]-Eintrag und liest ihn mit toClip wieder', () => {
+    const entry = findMoodEntry('glareenergy2')!;
+    const text = buildAnimationEntryFile(entry.source as unknown as JsonObject);
+    // Reproduzierbar: gleicher Stand -> byte-identisch
+    expect(buildAnimationEntryFile(entry.source as unknown as JsonObject)).toBe(text);
+
+    const raw = JSON.parse(text) as JsonObject;
+    expect(raw['name']).toBe('glareenergy2');
+    expect(raw['uuid']).toBe(entry.source.uuid);
+    expect(raw['loop']).toBe(entry.source.loop);
+    expect(raw['snapping']).toBe(entry.source.snapping);
+    expect(raw['scope']).toBe(entry.source.scope);
+    expect(raw['group_name']).toBe(entry.source.group_name);
+
+    // Der getestete Parser liest das Format zurueck
+    const clip = toClip(raw, 'animation');
+    expect(clip.name).toBe('glareenergy2');
+    expect(clip.length).toBeCloseTo(entry.source.length, 6);
+    const keyframeCount = Object.values(clip.animators).reduce((sum, a) => sum + a.keyframes.length, 0);
+    expect(keyframeCount).toBe(entry.keyframeCount);
+  });
+
+  it('reintegriert die Einzeldatei verlustfrei in eine .bbmodel (validateExport-Roundtrip)', () => {
+    const entry = findMoodEntry('glarefear1')!;
+    const text = buildAnimationEntryFile(entry.source as unknown as JsonObject);
+    const raw = JSON.parse(text) as JsonObject;
+    const modelRaw = loadModelRaw();
+    // Modell ohne diese Animation + Einzeldatei als integrierte Animation
+    const animations = (modelRaw['animations'] as unknown[]).filter((a) => (a as JsonObject)['name'] !== entry.name);
+    modelRaw['animations'] = animations as never;
+
+    const out = buildBbmodelExport({ modelRaw, animations: [{ kind: 'raw', raw }] });
+    expect(out.animationNames).toEqual([entry.name]);
+    expect(out.validation.ok).toBe(true);
+
+    const reparsed = parseBbmodel(JSON.parse(out.text));
+    const integrated = (reparsed.document.clips.find((c) => c.name === entry.name)!);
+    expect(integrated.uuid).toBe(entry.source.uuid);
+    expect(Object.values(integrated.animators).reduce((s, a) => s + a.keyframes.length, 0)).toBe(entry.keyframeCount);
+    // Der wieder ausgeschriebene Eintrag ist roh-identisch (nichts entfernt)
+    const rawOut = (JSON.parse(out.text)['animations'] as unknown[]).find((a) => (a as JsonObject)['name'] === entry.name)!;
+    expect(rawOut).toEqual(entry.source);
+  });
+
+  it('benennt Einzel-Animationsdateien stabil', () => {
+    expect(animationEntryFilename('Madbase')).toBe('Madbase.anim.json');
+  });
+});
+
+describe('.bbmodel-Export mit integrierten Animationen', () => {
+  const selected = ['glareenergy2', 'Madbase', 'glarefear1'].map((name) => findMoodEntry(name)!);
+
+  it('validiert den kompletten Export-Roundtrip mit validateExport (ok)', () => {
+    const out = buildBbmodelExport({ modelRaw: loadModelRaw(), animations: rawSources(selected), fileName: 'avatar.bbmodel' });
+    expect(out.validation.ok).toBe(true);
+    expect(out.validation.summary.textures).toBe(51);
+    expect(out.animationNames).toEqual(['glareenergy2', 'Madbase', 'glarefear1']);
+    expect(out.notes.some((n) => n.code === 'animation_raw_fields_preserved')).toBe(true);
+  });
+
+  it('erhaelt UUIDs, Bone-Hierarchie, Pivots, Koordinaten, Texturen, Animations-Einstellungen und Interpolationsmodi unverfaelscht', () => {
+    const modelRaw = loadModelRaw();
+    const out = buildBbmodelExport({ modelRaw, animations: rawSources(selected), fileName: 'avatar.bbmodel' });
+    const before = parseBbmodel(structuredClone(modelRaw));
+    const after = parseBbmodel(JSON.parse(out.text));
+
+    // UUIDs + Hierarchie
+    expect(after.model.bones.map((b) => b.uuid)).toEqual(before.model.bones.map((b) => b.uuid));
+    expect(after.model.bones.map((b) => b.parent)).toEqual(before.model.bones.map((b) => b.parent));
+    expect(after.model.rootUuids).toEqual(before.model.rootUuids);
+    // Pivot-Punkte (origin) + Koordinaten (from/to)
+    expect(after.model.bones.map((b) => b.origin)).toEqual(before.model.bones.map((b) => b.origin));
+    expect(after.model.elements.map((e) => e.uuid)).toEqual(before.model.elements.map((e) => e.uuid));
+    expect(after.model.elements.map((e) => e.from)).toEqual(before.model.elements.map((e) => e.from));
+    expect(after.model.elements.map((e) => e.to)).toEqual(before.model.elements.map((e) => e.to));
+    expect(after.model.elements.map((e) => e.origin)).toEqual(before.model.elements.map((e) => e.origin));
+    expect(after.model.resolution).toEqual(before.model.resolution);
+    // Texturen (inkl. eingebetteter data:-Quellen)
+    expect(after.model.textures.length).toBe(before.model.textures.length);
+    expect(after.model.textures.map((t) => `${t.uuid}|${t.name}|${t.source.length}`)).toEqual(
+      before.model.textures.map((t) => `${t.uuid}|${t.name}|${t.source.length}`),
+    );
+    // Animations-Einstellungen + Interpolationsmodi der Rohdaten
+    const rawOut = JSON.parse(out.text) as { animations: JsonObject[] };
+    for (const source of selected) {
+      const outAnim = rawOut.animations.find((a) => a['name'] === source.name)!;
+      expect(outAnim['loop']).toBe(source.loop);
+      expect(outAnim['override']).toBe(source.source.override);
+      expect(outAnim['length']).toBe(source.source.length);
+      expect(outAnim['snapping']).toBe(source.source.snapping);
+      const outAnims = (outAnim['animators'] ?? {}) as Record<string, { keyframes: { interpolation: string; time: number }[] }>;
+      const sourceAnims = source.source.animators as unknown as Record<string, { keyframes: { interpolation: string; time: number }[] }>;
+      for (const [boneUuid, animator] of Object.entries(sourceAnims)) {
+        const outKfs = outAnims[boneUuid]?.keyframes ?? [];
+        expect(outKfs.map((k) => `${k.time}:${k.interpolation}`)).toEqual((animator.keyframes ?? []).map((k) => `${k.time}:${k.interpolation}`));
+      }
+    }
+  });
+
+  it('entfernt nicht modellierte Felder nicht stillschweigend (visible_box etc. bleiben)', () => {
+    const modelRaw = loadModelRaw();
+    const preservedKeys = ['visible_box', 'variable_placeholders', 'multi_file_ruleset', 'variable_placeholder_buttons', 'timeline_setups', 'unhandled_root_fields'];
+    const out = buildBbmodelExport({ modelRaw, animations: rawSources(selected) });
+    const rawOut = JSON.parse(out.text) as JsonObject;
+    for (const key of preservedKeys) {
+      expect(rawOut[key]).toEqual(modelRaw[key]);
+    }
+    expect(out.notes.some((n) => n.code === 'unmodelled_fields_preserved')).toBe(true);
+  });
+
+  it('dokumentiert catmullrom sichtbar statt es zu verstecken', () => {
+    const out = buildBbmodelExport({ modelRaw: loadModelRaw(), animations: rawSources(selected) });
+    const note = out.notes.find((n) => n.code === 'catmullrom_kept');
+    expect(note).toBeDefined();
+    expect(note!.message).toContain('linear');
+    // Rohdaten der catmullrom-Keyframes bleiben erhalten
+    const rawOut = JSON.parse(out.text) as { animations: JsonObject[] };
+    let catmullromOut = 0;
+    for (const anim of rawOut.animations) {
+      for (const animator of Object.values((anim['animators'] ?? {}) as Record<string, { keyframes: { interpolation: string }[] }>)) {
+        for (const kf of animator.keyframes ?? []) {
+          if (kf.interpolation === 'catmullrom') catmullromOut += 1;
+        }
+      }
+    }
+    expect(catmullromOut).toBeGreaterThan(0);
+  });
+
+  it('fuehrt editor-bearbeitete Clips mit ihren Original-Rohfeldern zusammen (kein stiller Feldverlust)', () => {
+    const entry = findMoodEntry('glareenergy2')!;
+    const clip = toClip(entry.source as unknown as JsonObject, 'edit');
+    clip.length = 1.234;
+    const out = buildBbmodelExport({ modelRaw: loadModelRaw(), animations: [{ kind: 'clip', clip }] });
+    const rawOut = (JSON.parse(out.text)['animations'] as unknown[]).find((a) => (a as JsonObject)['name'] === 'glareenergy2') as JsonObject;
+    expect(rawOut['length']).toBeCloseTo(1.234, 6);
+    // Rohfelder aus der .bbmodel bleiben erhalten
+    expect(rawOut['scope']).toBe(entry.source.scope);
+    expect(rawOut['group_name']).toBe(entry.source.group_name);
+    expect(rawOut['blend_weight']).toBe(entry.source.blend_weight);
+    expect(rawOut['anim_time_update']).toBe(entry.source.anim_time_update);
+    expect(out.notes.some((n) => n.code === 'clip_rebuild')).toBe(true);
+  });
+
+  it('exportiert byte-identisch bei gleichem Stand (reproduzierbar)', () => {
+    const first = buildBbmodelExport({ modelRaw: loadModelRaw(), animations: rawSources(selected) });
+    const second = buildBbmodelExport({ modelRaw: loadModelRaw(), animations: rawSources(selected) });
+    expect(second.text).toBe(first.text);
+  });
+});
+
+describe('ZIP-Struktur (echt: CRC32 + Zentralverzeichnis)', () => {
+  it('berechnet CRC32 gegen den Standard-Testvektor', () => {
+    expect(crc32(new TextEncoder().encode('123456789')) >>> 0).toBe(0xcbf43926);
+  });
+
+  it('schreibt und liest ZIP-Eintraege mit geprueftem CRC zurueck', () => {
+    const bytes = createZip([
+      { name: 'avatar.json', data: '{"name":"x"}\n' },
+      { name: 'animations/a.anim.json', data: new TextEncoder().encode('{"name":"a"}\n') },
+    ]);
+    const entries = readZipEntries(bytes);
+    expect(entries.map((e) => e.name)).toEqual(['avatar.json', 'animations/a.anim.json']);
+    expect(new TextDecoder().decode(entries[0]!.data)).toBe('{"name":"x"}\n');
+    expect(new TextDecoder().decode(entries[1]!.data)).toBe('{"name":"a"}\n');
+    for (const entry of entries) {
+      expect(entry.crc32).toBe(crc32(entry.data));
+    }
+  });
+
+  it('baut ZIPs reproduzierbar byte-identisch', () => {
+    const entries = [{ name: 'x.txt', data: 'gleich' }];
+    expect(createZip(entries)).toEqual(createZip(entries));
+  });
+});
+
+describe('Figura-Avatar-Paket (echtes ZIP, Wiki-Modulstruktur)', () => {
+  const selected = ['glareenergy2', 'Madbase'].map((name) => findMoodEntry(name)!);
+  const pkg = buildFiguraAvatarPackage({
+    name: 'MoodLab Testavatar',
+    description: 'Automatisch gebautes Testpaket',
+    modelRaw: loadModelRaw(),
+    animations: rawSources(selected),
+  });
+
+  it('enthält avatar.json (nur belegte Wiki-Felder), avatar.bbmodel, Lua, manifest und Einzel-Animationen', () => {
+    expect(pkg.entries).toEqual([
+      'avatar.json',
+      'avatar.bbmodel',
+      'moodlab_control.lua',
+      'animations/glareenergy2.anim.json',
+      'animations/Madbase.anim.json',
+      'manifest.json',
+    ]);
+    expect(pkg.fileName).toBe('moodlab-testavatar.figura.zip');
+
+    const zipped = readZipEntries(pkg.bytes);
+    expect(zipped.map((e) => e.name)).toEqual(pkg.entries);
+    const avatarJson = JSON.parse(new TextDecoder().decode(zipped[0]!.data)) as Record<string, unknown>;
+    // Keine erfundenen Felder — nur offiziell belegte Wiki-Metadaten
+    expect(Object.keys(avatarJson).sort()).toEqual(['autoScripts', 'description', 'name']);
+    expect(avatarJson['name']).toBe('MoodLab Testavatar');
+    expect(avatarJson['autoScripts']).toEqual(['moodlab_control']);
+  });
+
+  it('die eingebettete avatar.bbmodel validiert nach dem erneuten Einlesen', () => {
+    const zipped = readZipEntries(pkg.bytes);
+    const bbmodelText = new TextDecoder().decode(zipped[1]!.data);
+    const reparsed = parseBbmodel(JSON.parse(bbmodelText));
+    expect(reparsed.model.textures.length).toBe(51);
+    const clipNames = reparsed.document.clips.map((c) => c.name);
+    // Integrierte Animationen sind vorhanden; Modell-eigene Animationen
+    // werden nicht stillschweigend entfernt
+    expect(clipNames).toContain('Madbase');
+    expect(clipNames).toContain('glareenergy2');
+    expect(clipNames.length).toBeGreaterThanOrEqual(2);
+    const validation = validateExport(reparsed.document, reparsed.model, { raw: JSON.parse(bbmodelText) });
+    expect(validation.ok).toBe(true);
+  });
+
+  it('dokumentiert Grenzen sichtbar in notes (Lua linear, keine vorgegebene Figura-Version)', () => {
+    expect(pkg.notes.some((n) => n.code === 'lua_linear_only')).toBe(true);
+    expect(pkg.notes.some((n) => n.code === 'avatar_json_minimal' && n.message.includes('version'))).toBe(true);
+    const zipped = readZipEntries(pkg.bytes);
+    const manifest = JSON.parse(new TextDecoder().decode(zipped[zipped.length - 1]!.data)) as { notes: { code: string }[] };
+    expect(manifest.notes.some((n) => n.code === 'avatar_json_minimal')).toBe(true);
+    expect(manifest.notes.some((n) => n.code === 'lua_linear_only')).toBe(true);
+  });
+
+  it('baut das Paket reproduzierbar byte-identisch', () => {
+    const again = buildFiguraAvatarPackage({
+      name: 'MoodLab Testavatar',
+      description: 'Automatisch gebautes Testpaket',
+      modelRaw: loadModelRaw(),
+      animations: rawSources(selected),
+    });
+    expect(again.bytes).toEqual(pkg.bytes);
+  });
+});
+
+describe('Lua-Steuerung (nur lineare Interpolation, sichtbar dokumentiert)', () => {
+  it('referenziert Figuras Animations-API und dokumentiert nur lineare Interpolation', () => {
+    const linearOnly = MOOD_LIBRARY.filter((entry) => !hasInterpolation(entry, 'catmullrom'))[0]!;
+    const lua = buildFiguraLuaControl({ modelPath: 'avatar', animations: rawSources([linearOnly]) });
+    expect(lua).toContain('INTERPOLATION: NUR LINEAR');
+    expect(lua).toContain('Alle uebergebenen Keyframes sind linear');
+    expect(lua).toContain('function MoodLab.play');
+    expect(lua).toContain('function MoodLab.poseAt');
+    expect(lua).toContain('local function lerp');
+    expect(lua).toContain('animations[MoodLab.modelPath][name]');
+    expect(lua).toContain('models[MoodLab.modelPath][partName]');
+    expect(lua.trimEnd().endsWith('return MoodLab')).toBe(true);
+    // Keine erfundene Kurvengenauigkeit
+    expect(lua).not.toContain('spline');
+  });
+
+  it('weist catmullrom-Clips sichtbar als lineare Naeherung aus', () => {
+    const catmullromEntry = MOOD_LIBRARY.find((entry) => hasInterpolation(entry, 'catmullrom'))!;
+    const lua = buildFiguraLuaControl({ modelPath: 'avatar', animations: rawSources([catmullromEntry]) });
+    expect(lua).toContain('CATMULLROM-NAEHERUNG');
+    expect(lua).toContain(catmullromEntry.name);
+    expect(lua).toContain('LINEAR');
+    expect(lua).toContain('Kuerzestwinkel');
+  });
+});
+
+describe('Kategorie- und Bibliotheks-Archive', () => {
+  it('Kategorie-Archiv enthaelt genau die Animationen der Kategorie', () => {
+    for (const category of MOOD_CATEGORIES) {
+      const archive = buildCategoryArchive(category.id, MOOD_LIBRARY);
+      const expected = MOOD_LIBRARY.filter((entry) => entry.category === category.id);
+      const animFiles = archive.entries.filter((e) => e.startsWith('animations/'));
+      expect(animFiles.length).toBe(expected.length);
+      expect(archive.entries).toContain('manifest.json');
+      const manifest = JSON.parse(new TextDecoder().decode(readZipEntries(archive.bytes)[0]!.data)) as {
+        category: string;
+        animationCount: number;
+      };
+      expect(manifest.category).toBe(category.id);
+      expect(manifest.animationCount).toBe(expected.length);
+      // ZIP-CRCs real nachgeprueft
+      for (const entry of readZipEntries(archive.bytes)) {
+        expect(entry.crc32).toBe(crc32(entry.data));
+      }
+    }
+  });
+
+  it('Laufzeit-Pfad: Kategorie-Archiv ueber die echte Bibliothek', async () => {
+    const archive = await buildCategoryArchiveFor('wut');
+    expect(archive.entries.filter((e) => e.startsWith('animations/')).length).toBe(3);
+  });
+
+  it('Gesamtbibliothek-Archiv enthaelt alle 21 Animationen', () => {
+    const archive = buildLibraryArchive(MOOD_LIBRARY);
+    expect(archive.fileName).toBe('moodlab-bibliothek-gesamt.zip');
+    expect(archive.entries.filter((e) => e.startsWith('animations/')).length).toBe(LIBRARY_STATS.animationCount);
+    expect(LIBRARY_STATS.animationCount).toBe(21);
+  });
+
+  it('Laufzeit-Pfad: Gesamtbibliothek-Archiv ueber die echte Bibliothek', async () => {
+    const archive = await buildFullLibraryArchive();
+    expect(archive.entries.filter((e) => e.startsWith('animations/')).length).toBe(LIBRARY_STATS.animationCount);
+    const manifest = JSON.parse(new TextDecoder().decode(readZipEntries(archive.bytes)[0]!.data)) as {
+      animationCount: number;
+      categories: string[];
+    };
+    expect(manifest.animationCount).toBe(21);
+    expect(manifest.categories.length).toBe(MOOD_CATEGORIES.length);
+  });
+
+  it('Archive sind reproduzierbar byte-identisch', () => {
+    expect(buildCategoryArchive('angst', MOOD_LIBRARY).bytes).toEqual(buildCategoryArchive('angst', MOOD_LIBRARY).bytes);
+    expect(buildLibraryArchive(MOOD_LIBRARY).bytes).toEqual(buildLibraryArchive(MOOD_LIBRARY).bytes);
   });
 });

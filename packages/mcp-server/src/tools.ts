@@ -21,6 +21,7 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import {
   addKeyframe,
+  ClipOperationError,
   createClip,
   createMoodLabProject,
   DEFAULT_META,
@@ -30,6 +31,7 @@ import {
   parseMoodLabProject,
   PROCEDURAL_PRESETS,
   generateProcedural,
+  ProjectSchemaError,
   setDuration,
   setLoopMode,
   updateKeyframe,
@@ -40,11 +42,24 @@ import {
   type MoodLabProjectDocument,
 } from '@moodlab/animation-core';
 import { parseBbmodel, serializeBbmodelJson, type JsonObject } from '@moodlab/figura-format';
-import { configuredRoots, resolveWithinRoots } from './security.js';
-import { atomicWrite, loadProject, saveProject } from './store.js';
+import { configuredRoots, resolveWithinRoots, PathSecurityError } from './security.js';
+import { atomicWrite, loadProject, saveProject, ProjectError, PROJECT_LIMITS } from './store.js';
 import { viewAnimation, viewKeyframe, valueToVec3, type AnimationView, type Value3 } from './views.js';
 
-export class ToolError extends Error {}
+/**
+ * Strukturierter Werkzeug-Fehler: `code` ist ein stabiler Kuerzel-Schluessel
+ * (PATH_*, PROJECT-codes, CLIP-codes, TOOL); die Message beginnt mit `[CODE]`,
+ * damit auch ueber den MCP-Transport (nur Text) Struktur erkennbar bleibt.
+ */
+export class ToolError extends Error {
+  readonly code: string;
+
+  constructor(message: string, code = 'TOOL') {
+    super(message);
+    this.name = 'ToolError';
+    this.code = code;
+  }
+}
 
 type Result = Record<string, unknown>;
 
@@ -122,12 +137,24 @@ function wrapErrors<T>(fn: () => T): T {
   try {
     return fn();
   } catch (e) {
-    // Tool-Grenze: jeder Fehler wird als ToolError mit Klartext gemeldet
-    // (auch PathSecurityError/ProjectError/Format- und Schema-Fehler).
+    // Tool-Grenze: jeder Fehler wird als strukturierter ToolError gemeldet
+    // ([CODE] -Präfix + .code-Feld; auch PathSecurityError/ProjectError/
+    // ClipOperationError/Schema-Fehler).
     if (e instanceof ToolError) throw e;
+    if (e instanceof PathSecurityError) throw new ToolError(e.message, e.code);
+    if (e instanceof ProjectError) throw new ToolError(e.message, e.code);
+    if (e instanceof ProjectSchemaError) throw new ToolError(`[SCHEMA_INVALID] ${e.message}`, 'SCHEMA_INVALID');
+    if (e instanceof ClipOperationError) {
+      throw new ToolError(`[${e.code.toUpperCase()}] ${e.message}`, e.code);
+    }
     if (e instanceof Error) throw new ToolError(e.message);
     throw e;
   }
+}
+
+/** Eingabegrenze fuer Werkzeug-Argumente (Anzahl-Zeitpunkte, Batch-Edits). */
+function assertInputLimit(condition: boolean, message: string): void {
+  if (!condition) throw new ToolError(`[OVER_LIMIT] ${message}`, 'OVER_LIMIT');
 }
 
 function ensureClipUuid(clip: AnimationClip): AnimationClip {
@@ -366,6 +393,10 @@ export const toolHandlers = {
     }>;
   }): Result {
     return wrapErrors(() => {
+      assertInputLimit(
+        Array.isArray(input.edits) && input.edits.length > 0 && input.edits.length <= 1000,
+        'batch_edit_keyframes: 1..1000 Edits pro Aufruf.',
+      );
       const { path: abs, doc } = openProject(input.project);
       let working = findAnimation(doc, input.animation);
       const results: Array<Result> = [];
@@ -492,6 +523,18 @@ export const toolHandlers = {
     fps?: number;
   }): Result {
     return wrapErrors(() => {
+      if (input.amplitude !== undefined) {
+        assertInputLimit(
+          Number.isFinite(input.amplitude) && Math.abs(input.amplitude) <= 1e5,
+          `generate_procedural_animation: amplitude ${String(input.amplitude)} ausserhalb +/-1e5.`,
+        );
+      }
+      if (input.duration !== undefined) {
+        assertInputLimit(
+          Number.isFinite(input.duration) && input.duration > 0 && input.duration <= PROJECT_LIMITS.MAX_DURATION,
+          `generate_procedural_animation: duration ${String(input.duration)} ausserhalb (0, ${PROJECT_LIMITS.MAX_DURATION}].`,
+        );
+      }
       const { path: abs, doc } = openProject(input.project);
       const preset = PROCEDURAL_PRESETS.find((p) => p.id === input.preset);
       if (!preset) {
@@ -550,6 +593,16 @@ export const toolHandlers = {
     times: number[];
   }): Result {
     return wrapErrors(() => {
+      assertInputLimit(
+        Array.isArray(input.times) && input.times.length > 0 && input.times.length <= 2000,
+        'evaluate_animation: 1..2000 Zeitpunkte pro Aufruf.',
+      );
+      for (const t of input.times) {
+        assertInputLimit(
+          typeof t === 'number' && Number.isFinite(t) && Math.abs(t) <= PROJECT_LIMITS.MAX_DURATION,
+          `evaluate_animation: Zeitpunkt ${String(t)} nicht endlich bzw. ausserhalb +/-${PROJECT_LIMITS.MAX_DURATION}s.`,
+        );
+      }
       const { doc } = openProject(input.project);
       const anim = findAnimation(doc, input.animation);
       // Auswertung ausschliesslich ueber @moodlab/animation-core evaluateAt:
@@ -568,6 +621,8 @@ export const toolHandlers = {
     project: string;
     outputPath?: string;
     pretty?: boolean;
+    /** true: vorhandenes Ziel ersetzen (bewusst). Default: Ueberschreiben wird verweigert. */
+    overwrite?: boolean;
   }): Result {
     return wrapErrors(() => {
       const { doc } = openProject(input.project);
@@ -586,7 +641,11 @@ export const toolHandlers = {
         path.dirname(resolveWithinRoots(input.project, { mustExist: true })),
         `${slugify(doc.meta.name)}.bbmodel`,
       );
-      const abs = atomicWrite(input.outputPath ?? defaultOut, text);
+      // Blindes Ueberschreiben existierender Dateien wird verweigert
+      // ([FILE_EXISTS]), sofern overwrite nicht explizit gesetzt ist.
+      const abs = atomicWrite(input.outputPath ?? defaultOut, text, {
+        overwrite: input.overwrite === true,
+      });
       const keyframes = doc.animations.reduce((n, a) => n + countKeyframes(a), 0);
       return {
         outputPath: abs,
@@ -716,8 +775,22 @@ const TOOL_DOCUMENTATION = [
   '- Interpolation: `linear` | `catmullrom` (Modell-Enum des Shared Core).',
   '- Loop: `once` | `loop` | `hold` (Modell-Enum des Shared Core).',
   '- evaluate_animation wertet ueber denselben Kern (@moodlab/animation-core',
-  '  evaluateAt) wie die Web-Oberflaeche aus — identische Poses bei identischen',
+  '  evaluateAt) wie die Web-Oberflaeche aus — identische Posen bei identischen',
   '  Daten.',
+  '',
+  '## Sicherheit und Validierung (Abschnitt 8)',
+  '- Jede Projektdatei wird vor jedem Schreiben tief validiert (Keyframes,',
+  '  Animator-Daten, IDs, Referenzen, endliche Zahlen, strenge Maxima);',
+  '  strukturierte Fehler `[CODE] message` mit CODE aus SCHEMA_INVALID,',
+  '  NON_FINITE_NUMBER, OVER_LIMIT, BAD_ID, DUPLICATE_ID, BAD_REFERENCE,',
+  '  BAD_KEYFRAME, TOO_LARGE, LINE_TOO_LONG, FILE_EXISTS, PATH_TRAVERSAL,',
+  '  OUTSIDE_ROOT, SYMLINK_IN_PATH, NOT_FOUND.',
+  '- Schreibvorgaenge sind atomar (tmp + fsync + rename, Ziel-Symlinks werden',
+  '  abgelehnt); export_bbmodel verweigert blindes Ueberschreiben existierender',
+  '  Dateien ([FILE_EXISTS]) — bewusstes Ueberschreiben nur mit overwrite=true.',
+  '- Eingabegrenzen: Projektdatei max. 32 MiB, max. 500 Animationen, max.',
+  '  20000 Keyframes pro Clip, Zeiten in [0, Clip-Laenge], Werte endlich inner-',
+  '  halb +/-1e6 (Details: PROJECT_LIMITS in store.ts).',
   '',
   'Implementierungsquelle (Ehrlichkeit): siehe `activeImplementations`.',
   'Es gibt keine Ersatz-Implementierungen: fehlende Pakete sind ein Build-/',

@@ -11,10 +11,162 @@ Statusleiste je Befund: Offen / In Bearbeitung / Implementiert / Getestet / Unab
 
 Ergaenzend:
 | ITEM | Inhalt | Status |
-| PROJECT-MGMT | Vollstaendige Projektverwaltung (export/import von Modell+Textur+Animation) bisher nur Metadaten-Store | Offen (Welle 3) |
-| DOWNLOADS | Echte .bbmodel-Downloads fehlen, nur eigens .animation.json | Offen (Welle 3) |
+| PROJECT-MGMT | Vollstaendige Projektverwaltung (export/import von Modell+Textur+Animation) bisher nur Metadaten-Store | Implementiert + getestet (Welle 3): `apps/web/src/lib/projectStore.ts` — vollstaendige `.moodlab.json`-Dokumente (Modellrohdaten + eingebettete Textur-Data-URLs + Animationen) in IndexedDB (`createIndexedDbBackend`) bzw. In-Memory-Backend fuer Tests; automatische Speicherung (Debounce), Wiederherstellung nach Store-Neuaufbau (= Browser-Neustart-Pfad), Import/Export/Duplizieren/Umbenennen/Loeschen mit Namensbestaetigung + Wiederherstellungs-Snapshots; localStorage nur fuer kleine Einstellungen (8-kB-Harte) + winzige Legacy-Metadatenliste der noch nicht migrierten Routen. 16/16 Tests in `projectStore.test.ts`, inkl. echtem Zwei-Lesepfade-Test gegen `scripts/project-read-smoke.mjs`. Offene Grenzen: siehe PROGRESS.md Welle-3-Abschnitt. |
+| DOWNLOADS | Echte .bbmodel-Downloads fehlen, nur eigens .animation.json | Implementiert + getestet (Welle 3): `apps/web/src/lib/download.ts` — vollstaendige `.bbmodel` mit integrierten Animationen (getesteter `serializeBbmodel`-Serializer), einzelne Animationsdatei im echten `.bbmodel`-`animations[]`-Format (Roundtrip ueber `toClip`), Figura-Avatar-Paket als echtes ZIP (`avatar.json`/`avatar.bbmodel`/`moodlab_control.lua`/`animations/*.anim.json`/`manifest.json`, mit CRC32 + von python zipfile/unzip real nachgeprueft), Lua-Steuerung mit ausschliesslich linearer Interpolation (sichtbar dokumentiert), Kategorie- und Gesamtbibliotheks-Archiv. Exportvalidierung laeuft durch den vorhandenen `validateExport` (ok, 0 Fehler) inkl, Roundtrip-Pruefungen zu UUIDs/Hierarchie/Pivots/Koordinaten/Texturen/Animationseinstellungen/Interpolationsmodi. Offene Grenzen: siehe PROGRESS.md Welle-3-Abschnitt. |
 | ASSISTENT | 11 Generatoren existieren als Core-Modul, nicht als UI-Assistent eingebunden | Offen (Welle 3) |
 | MCP-SECURITY | Validierung verschachtelter Projektdaten oberflaechlich, atomare/symlink-sichere Schreibvorgaenge nicht geprueft | Offen (Welle 3) |
 | DOCS-SITE | Markdown vorhanden, aber keine gebaute durchsuchbare Web-Doku | Offen (Welle 3/4) |
 | E2E-TESTS | Nur Unit-Tests vorhanden, Szenarien A-H aus Mission 2 nicht abgedeckt | Offen (Welle 4) |
 | PERF-MESSUNG | Keine realen Browser-Benchmarks dokumentiert | Offen (Welle 4) |
+
+## Welle 3 Nachtrag (Mission 2, Abschnitte 4+5) — reale Restpunkte und offene Grenzen
+
+| ID | Problem | Betroffene Dateien | Verantwortlich | Status |
+|----|---------|---------------------|----------------|--------|
+| W3-PERSIST-1 | IndexedDB-Adapter ist real implementiert, im Testlauf jedoch ueber den In-Memory-Backend belegt; ein echter Browser-Neustart (Tab/Prozess) wurde nicht von Hand nachvollzogen | apps/web/src/lib/projectStore.ts (`createIndexedDbBackend`), apps/web/src/lib/projectStore.test.ts | Persistenz-Agent (Welle 3) | Getestet (strukturell ueber Store-Neuaufbau ueber gleichem Persistent-Speicher); Browser-E2E (Playwright/realer Neustart) offen |
+| W3-PERSIST-2 | Routen (HomePage/EditorPage/ImportPage) nutzen weiter die Legacy-Metadatenliste in localStorage statt des neuen ProjectStore — bewusst nicht angefasst, da Routen im Besitz der UI-Welle | apps/web/src/routes/** (nicht geaendert), apps/web/src/lib/projectStore.ts (Legacy-API kompatibel gehalten) | UI-Welle | Offen (nach UI-Migration kann die Legacy-Liste entfallen) |
+| W3-DL-1 | generierte Lua-Steuerung wurde nie in einer echten Figura-Instanz ausgefuehrt; nur lineare Interpolation, catmullrom genaehert, Rotationen ohne Kuerzestwinkel-Logik (sichtbar in jeder exportierten Datei dokumentiert) | apps/web/src/lib/download.ts (`buildFiguraLuaControl`) | Download-Agent (Welle 3) | Implementiert + getestet (Inhalt/Struktur), Figura-Live-Test offen |
+| W3-DL-2 | Figura-Avatar-Paket: `avatar.json` bewusst ohne `"version"` (bedeutet laut Figura-Wiki eine Mindest-Figura-Version, die nicht behauptet wird), Paketgroesse ~2.5 MB uebersteigt die im (deprecateden) Wiki genannte 100-kb-Grenze vor dem Figura-Upload zu pruefen | apps/web/src/lib/download.ts (`buildFiguraAvatarPackage`) | Download-Agent (Welle 3) | Implementiert + getestet (ZIP real, python zipfile/unzip ok); Figura-Wardrobe-Aufnahme offen |
+| W3-DL-3 | ZIP-Writer nutzt STORE ohne Kompression (bewusst ohne neue Dependencies); groessere Downloads als mit Deflate | apps/web/src/lib/download.ts (`createZip`) | Download-Agent (Welle 3) | Bewusste Grenze, dokumentiert |
+
+## Mission 2, Abschnitt 8 — MCP-SECURITY (Welle 3, MCP-Security-Agent): Implementiert + Getestet
+
+Ergaenzung zum Zeilen-Eintrag `MCP-SECURITY` (Zeile bleibt unveraendert; Status
+hier: **Implementiert + Getestet**, Verifikation unten ehrlich aufgeschluesselt).
+
+### A. Verschachtelte Validierung (packages/mcp-server/src/store.ts)
+- `validateProjectDeep` laeuft vor JEDEM Schreiben (saveProject) und als
+  Defense-in-depth auch beim Laden (loadProject); aufbauend auf dem gemeinsamen
+  Schema (parseMoodLabProject, schemaVersion 1) plus validateClip des Shared
+  Core. Geprueft: endliche Zahlen ueber den GESAMTEN Baum inkl. modelRef.raw
+  (iterativ, Tiefe max. 256), Keyframe-Zeitfenster [0, Clip-Laenge], endliche
+  Werte mit striktem Absolut-Maximum (+/-1e6), Datenpunkt-Anzahl (1..4),
+  Farbmarker, Animator-Daten (type/flags/Bezeichner), ID-Format/Laenge und
+  Eindeutigkeit (Clip-UUIDs + Animationsnamen projektweit, Keyframe-UUIDs pro
+  Clip, Bone-/Element-UUIDs), Referenzen (Animator-Schluessel -> Bones,
+  bone.parent -> Bones), strenge Maxima (500 Animationen, 2000 Animatoren/Clip,
+  5000 Keyframes/Animator, 20000 Keyframes/Clip, 200000 gesamt, 10000 Bones,
+  50000 Elemente, Feldlaengen, Dokument 32 MiB, Zeile 16 MiB).
+- Regeln realitaetsnah abgeglichen gegen das ECHTE Modell
+  (packages/figura-format/data/source-model.json: 36 Animationen, 1042
+  Keyframes, 164 Bones, 340 Elemente) — Sonderfaelle, die echte Daten sonst
+  unnoetig blockieren wuerden, sind dokumentierte Warnungen statt Fehler:
+  * Keyframe-UUID-Eindeutigkeit pro CLIP statt projektweit: das reale Modell
+    enthaelt 42 Keyframe-UUIDs, die sich NUR ueber Clips hinweg doppeln.
+  * Slot-Duplikate (Bone/Channel/Zeit) bleiben Warnung (1 Vorkommen im realen
+    Modell; validateClip-'duplicate-time'-Semantik).
+  * Clip-Laenge 0 ist beim Schreiben Warnung (4 reale Clips; Schema zulaessig),
+    validate_animation meldet sie weiterhin als Fehler — Verzug ist dokumentiert.
+
+### B. Pfadsicherheit (packages/mcp-server/src/security.ts)
+- Strukturierte Fehler (`PathSecurityError.code` + `[CODE]`-Message):
+  PATH_EMPTY/PATH_TOO_LONG/PATH_NULLBYTE/PATH_CONTROL_CHAR/PATH_TRAVERSAL/
+  OUTSIDE_ROOT/PATH_UNRESOLVABLE/SYMLINK_IN_PATH/NOT_FOUND.
+- Pfadlaenge hart auf 1024 Bytes limitiert, Steuerzeichen abgewiesen.
+- `guardWriteTarget` (NEU) direkt vor rename(2): Schreibziel darf (auch als
+  haengender) Symlink gar keine Nicht-Datei sein (lstat, nicht existsSync),
+  Zielverzeichnis realpath-erneut gegen die Wurzeln geprueft.
+
+### C. Atomare Schreibvorgaenge (store.ts)
+- tmp-Datei mit unvorhersehbarem Zufallsnamen, `O_EXCL` (wx, 0600), fsync,
+  rename(2), danach best-effort Verzeichnis-fsync; tmp wird bei jedem Fehler
+  aufgeraeumt (keine tmp-Reste, getestet).
+- Blindes Ueberschreiben wird verweigert ([FILE_EXISTS]), explizites
+  Ueberschreiben nur mit `overwrite: true` (saveProject: Projektdateien;
+  export_bbmodel: streng).
+- Strukturierte ProjectError-Codes: JSON_PARSE/SCHEMA_INVALID/
+  NON_FINITE_NUMBER/NON_JSON_VALUE/OVER_LIMIT/BAD_ID/DUPLICATE_ID/
+  BAD_REFERENCE/BAD_KEYFRAME/TOO_LARGE/LINE_TOO_LONG/FILE_EXISTS/READ_ERROR/
+  WRITE_FAILED; ueber den MCP-Transport als `ERROR: [CODE] message` sichtbar.
+
+### D. Realer 15-Schritt-MCP-Workflow (packages/mcp-server/test/mcp-workflow15.e2e.test.ts)
+Echter stdio-Start des gebauten Servers (dist/index.js) mit dem echten
+MCP-SDK-Client, echte Dateien, ECHTES Modell (source-model.json unveraendert
+kopiert, geparst vom echten @moodlab/figura-format). 15/15 Schritte gruen:
+1 create_project, 2 import_model (164 Bones/340 Elemente/36 reale Animationen),
+3 Hierarchie (Elternkette Head->Nack->...->Root real aufgeloest),
+4 create_animation, 5 add_keyframe x2, 6 generate_procedural_animation,
+7 evaluate_animation, 8 validate_animation (Erfolgsmeldung + reales Fehlerbild
+der 4 Laenge-0-Clips exakt), 9 save_project-Roundtrip, 10 export_bbmodel (echte
+Datei, 38 Animationen), 11 Reimport des Exports in Projekt 2,
+12 Datenvergleich Web-Konsument (apps/web readProjectDocument/classifyProject/
+poseAtTime gegen MCP-Auswertung identisch), 13 Posen-Rundlauf identisch,
+14 Persistenz, 15 Sicherheits-Regressionschecks ueber den Transport
+([OUTSIDE_ROOT], [PATH_TRAVERSAL], Symlink-Escape, [FILE_EXISTS],
+[SCHEMA_INVALID]+[BAD_REFERENCE], Keyframe-Zeit als String abgewiesen).
+Dazu test/store-security-deep.test.ts (21 echte Dateisystem-/Objekttests) und
+das erweiterte scripts/smoke.mjs (Lauf endet real mit `SMOKE OK`).
+
+### E. Real ausgefuehrte Befehle (rohe letzte Zeilen, nicht erfunden)
+- `pnpm -r build` -> letzte Zeile: `apps/web build: Done` (EXIT 0).
+- `pnpm -r test` (Abschlusslauf) -> letzte Zeile: `apps/web test: Done`,
+  EXIT 0, **278/278 Tests gruen ueber 5 Pakete**: animation-core 62/62,
+  figura-format 16/16, renderer 21/21, mcp-server 53/53, apps/web 126/126
+  (Rohzeilen im Lauf: `packages/mcp-server test:       Tests  53 passed (53)`,
+  `apps/web test:       Tests  126 passed (126)`).
+  Ein ZWISCHENLAEUF um 00:27 zeigte `apps/web test:       Tests  6 failed | 120 passed (126)`
+  (EXIT 1) — fremde, parallele Download-/ZIP-Arbeit einer anderen Welle in
+  apps/web/src/lib/download.ts; vor dem Abschlusslauf durch die andere Welle
+  behoben und im Abschlusslauf real gruen.
+- `node packages/mcp-server/scripts/smoke.mjs` -> letzte Zeile: `SMOKE OK`.
+- Testwachstum mcp-server: 17 -> 53 (4 Dateien -> 6 Dateien).
+
+### F. Ehrliche Grenzen / offene Punkte dieses Laufs
+1. TOCTOU-Restfenster zwischen `guardWriteTarget` und rename(2): node:fs bietet
+   kein openat/O_NOFOLLOW; abgemildert durch O_EXCL-tmp, fsync und frische
+   realpath/lstat-Pruefung, aber nicht auf null reduziert.
+2. `overwrite: true` fuer export_bbmodel ist nur in-process nutzbar; die
+   MCP-Transport-Schema-Registrierung (server.ts) liegt ausserhalb meiner
+   erlaubten Dateien und exposes das Flag nicht — ueber den Transport also:
+   andere Datei waehlen oder loeschen. (server.ts bewusst NICHT angefasst.)
+3. Mehrfaches Spiegeln EINES Quell-Bones auf mehrere Ziele in einem Clip
+   erzeugt doppelte Keyframe-UUIDs (`<uuid>-mirror`) und wird seit der Haertung
+   beim naechsten Schreiben mit [DUPLICATE_ID] abgewiesen (vorher: still
+   mehrdeutige IDs). Nischenfall, im Testdeck nicht vorkommend.
+4. Web-Schritt 12 vergleicht ueber die ECHTEN apps/web-Funktionen auf
+   Datei-Ebene; das oeffnen der Web-Oberflaeche im echten Browser ist NICHT
+   Teil des Laufs (manueller Nachtest offen, Welle 4).
+5. Ein Zwischenlauf `pnpm -r test` (00:27) war NICHT vollstaendig gruen: die
+   6 Fehler lagen ausschliesslich in apps/web (parallele Download-/ZIP-Arbeit
+   einer anderen Welle in apps/web/src/lib/download.ts). Im Abschlusslauf nach
+   deren Behandlung: `pnpm -r test` EXIT 0, 278/278 gruen ueber 5 Pakete.
+   Alle Pakete MEINES Zuständigkeitsbereichs waren in jedem Lauf gruen
+   (mcp-server 53/53).
+6. Zeilenlimit 16 MiB ist grosszuegig (eingebettete base64-Texturen); die
+   wirksame Grenze ist die Dokumentgroesse 32 MiB.
+7. macOS-Pfadalias /var -> /private/var: Werkzeuge liefern realpath-Absolutpfade.
+
+## Wave 4 – Doku-Website (Zustaendigkeit: ausschliesslich apps/docs)
+
+1. Quellen bleiben unveraendert reines Markdown unter `apps/docs/docs/`;
+   `apps/docs/scripts/sync-content.mjs` erzeugt daraus das Starlight-Content-
+   Verzeichnis `src/content/docs/` (generiert, mit Frontmatter aus H1/erstem
+   Absatz). Aus Gruenden der Ausgabe-Aufloesung werden interne `foo.md`-Links
+   beim Sync in Root-absolute Site-URLs (`/user/editor/`) umgeschrieben —
+   relative Links loesen in Seiten mit trailing slash sonst auf falsche Pfade.
+2. Navigation: Sidebar in `apps/docs/astro.config.mjs` folgt der Lese-
+   reihenfolge aus `docs/index.md`; `agents/repo-rules.md` (im index.md nicht
+   gelistet) ist als zusaetzlicher Eintrag aufgenommen. Keine tote Seite.
+3. Ausnahme-Link: `developer/architecture.md` verweist ausserhalb des
+   Doku-Baums nach `../../../../docs/ARCHITECTURE.md` (Repo-Root, andere
+   Welle). Damit die Navigation nicht endet, generiert der Build daraus die
+   Referenzseite `/reference/repo-architecture/` (ARCHITECTURE.md wird dabei
+   NUR gelesen, nie geschrieben). Inhaltlich unveraendert.
+4. Suchindex (Pagefind) indexiert 18 von 19 HTML-Dateien (`404.html` korrekt
+   ausgenommen). Schnipsel-Treffer reichen bis Ancherebene
+   (`/user/timeline/#validierung`), im echten Browser geprueft.
+5. Bekannte Grenzen dieser Welle (ehrlich):
+   - Sitemap wird uebersprungen (`[WARN] [@astrojs/sitemap] The Sitemap
+     integration requires the \`site\` astro.config option. Skipping.`) — es
+     gibt keine echte Deploy-URL fuer die Doku-Site; `site` wurde NICHT mit
+     einer Fantasie-Domain belegt.
+   - Starlight-Chrome-Strings (Theme-Select-Labels, Suchmodal-Tastenkuerzel-
+     Beschriftung) bleiben englisch, obwohl die Seiten `lang=de` tragen. Die
+     Inhalte selbst sind durchgaengig deutsch.
+   - In-Ast-`Uebersicht`-Sidebar-Eintrag zeigt auf `/`; ein eigener
+     „Start“-Knoten fehlt damit (bewusst, die Startseite IST der Ueberblick).
+   - Kopier-Button-Chrome („In Zwischenablage kopieren“/„Kopiert!“) kommt von
+     Expressive Code und ist im Headless-Test ueber navigator.clipboard
+     verifiziert; im Desktop-Browser verhaelt er sich identisch (Framework-
+     eigener Code, nicht selbstgeschrieben).
+

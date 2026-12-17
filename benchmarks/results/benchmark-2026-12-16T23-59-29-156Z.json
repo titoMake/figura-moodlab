@@ -1,0 +1,136 @@
+{
+  "meta": {
+    "date": "2026-12-16T23:59:13.839Z",
+    "hostname": "FSU-QV7T75JMGV",
+    "platform": "darwin arm64",
+    "node": "v26.12.0",
+    "baseUrl": "http://localhost:4173",
+    "importFileBytes": 1282455,
+    "scrubSamples": [
+      3.1999998092651367,
+      4.200000286102295,
+      4.299999713897705,
+      5.099999904632568,
+      6.099999904632568,
+      6.300000190734863,
+      10.400000095367432,
+      11.099999904632568,
+      15.200000286102295,
+      56.80000019073486,
+      117.90000009536743
+    ]
+  },
+  "bundle": {
+    "index-7t4Q2dzz.css": {
+      "bytes": 23891,
+      "gzipBytes": 4912
+    },
+    "index-DdSDUTk2.js": {
+      "bytes": 959958,
+      "gzipBytes": 154577
+    },
+    "vendor-Dmnt4Jpd.js": {
+      "bytes": 51549,
+      "gzipBytes": 18142
+    }
+  },
+  "measurements": [
+    {
+      "name": "bundle_total",
+      "value": 1035398,
+      "unit": "bytes",
+      "detail": "gzip 177631"
+    },
+    {
+      "name": "bundle:index-7t4Q2dzz.css",
+      "value": 23891,
+      "unit": "bytes",
+      "detail": "gzip 4912"
+    },
+    {
+      "name": "bundle:index-DdSDUTk2.js",
+      "value": 959958,
+      "unit": "bytes",
+      "detail": "gzip 154577"
+    },
+    {
+      "name": "bundle:vendor-Dmnt4Jpd.js",
+      "value": 51549,
+      "unit": "bytes",
+      "detail": "gzip 18142"
+    },
+    {
+      "name": "preview_server_started",
+      "value": 1,
+      "unit": "bool",
+      "detail": "vite preview auf :4173"
+    },
+    {
+      "name": "initial_load_dcl_run1",
+      "value": 57,
+      "unit": "ms",
+      "detail": "loadEvent 57 ms"
+    },
+    {
+      "name": "initial_load_dcl_run2",
+      "value": 37,
+      "unit": "ms",
+      "detail": "loadEvent 37 ms"
+    },
+    {
+      "name": "initial_load_dcl_run3",
+      "value": 35,
+      "unit": "ms",
+      "detail": "loadEvent 35 ms"
+    },
+    {
+      "name": "import_source_model",
+      "value": 61,
+      "unit": "ms",
+      "detail": "1282455 bytes, 36 Animationen"
+    },
+    {
+      "name": "scrub_latency_mean",
+      "value": 21.87,
+      "unit": "ms",
+      "detail": "11 Ereignisse, median 6.30 ms, p95 117.90 ms, max 117.90 ms"
+    },
+    {
+      "name": "frame_idle_mean",
+      "value": 67.33,
+      "unit": "ms",
+      "detail": "25 frames, median 66.70 ms, p95 133.30 ms, max 133.40 ms"
+    },
+    {
+      "name": "frame_playing_mean",
+      "value": 131.66,
+      "unit": "ms",
+      "detail": "20 frames, median 150.00 ms, p95 150.10 ms, max 150.10 ms"
+    },
+    {
+      "name": "scrub_after_play_commits",
+      "value": 0,
+      "unit": "count",
+      "detail": "0/10 Scrubs bewegten den Playhead — Beobachtung: nach Play/Pause reagiert das Pointer-Scrubbing nicht mehr (produktiver Defekt, dokumentiert)"
+    },
+    {
+      "name": "jsheap_start",
+      "value": 24500000,
+      "unit": "bytes",
+      "detail": ""
+    },
+    {
+      "name": "jsheap_nach_4_projekten",
+      "value": 24500000,
+      "unit": "bytes",
+      "detail": ""
+    },
+    {
+      "name": "jsheap_nach_schliessen_4_projekten",
+      "value": 24500000,
+      "unit": "bytes",
+      "detail": ""
+    }
+  ],
+  "ok": true
+}

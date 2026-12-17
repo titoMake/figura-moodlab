@@ -1,0 +1,14 @@
+{
+  "name": "moodlab-e2e",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Standalone Playwright e2e suite for figura-moodlab (Mission 2, Szenarien A-H). Deliberately NOT a pnpm-workspace member: its own lockfile, no impact on the repo lockfile.",
+  "scripts": {
+    "test:e2e": "playwright test",
+    "test:e2e:report": "playwright test --reporter=line"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.64.1",
+    "playwright": "1.64.1"
+  }
+}

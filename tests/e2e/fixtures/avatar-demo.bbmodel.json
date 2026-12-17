@@ -1,0 +1,136 @@
+{
+  "meta": {
+    "model_format": "figura",
+    "format_version": "4.5"
+  },
+  "name": "e2e-demo-avatar",
+  "elements": [
+    {
+      "name": "cube_head",
+      "uuid": "elem-1",
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        2,
+        2,
+        2
+      ]
+    },
+    {
+      "name": "cube_body",
+      "uuid": "elem-2",
+      "from": [
+        0,
+        -4,
+        0
+      ],
+      "to": [
+        2,
+        0,
+        2
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "name": "root",
+      "uuid": "bone-root",
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "children": [
+        "bone-head"
+      ]
+    },
+    {
+      "name": "head",
+      "uuid": "bone-head",
+      "origin": [
+        0,
+        2,
+        0
+      ],
+      "children": [
+        "elem-1"
+      ]
+    }
+  ],
+  "outliner": [
+    {
+      "name": "root",
+      "uuid": "bone-root",
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "children": [
+        {
+          "name": "head",
+          "uuid": "bone-head",
+          "origin": [
+            0,
+            2,
+            0
+          ],
+          "children": [
+            "elem-1"
+          ]
+        }
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "name": "skin",
+      "uuid": "tex-1"
+    }
+  ],
+  "animations": [
+    {
+      "uuid": "anim-winken",
+      "name": "winken",
+      "loop": "loop",
+      "length": 1,
+      "snapping": 24,
+      "animators": {
+        "bone-head": {
+          "name": "head",
+          "keyframes": [
+            {
+              "channel": "rotation",
+              "time": 0,
+              "data_points": [
+                {
+                  "x": "0",
+                  "y": "0",
+                  "z": "0"
+                }
+              ],
+              "interpolation": "linear",
+              "uuid": "kf-winken-0"
+            },
+            {
+              "channel": "rotation",
+              "time": 0.5,
+              "data_points": [
+                {
+                  "x": "15",
+                  "y": "0",
+                  "z": "0"
+                }
+              ],
+              "interpolation": "linear",
+              "uuid": "kf-winken-1"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

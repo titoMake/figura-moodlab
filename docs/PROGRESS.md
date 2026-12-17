@@ -55,3 +55,213 @@ pnpm --filter web dev                # Editor lokal
 - Pages-Deploy-Job aktiv ab erstem push zu main.
 - AGENTS.md wanlicrpt Datenschutzrecht nicht als eigenstaendige Datei; stattdessen
   liegt der gesamte Inhalt unter apps/docs/docs/agents/repo-rules.md.
+
+## Welle 3: Mission 2 Abschnitt 8 — MCP-Server Sicherheit + 15-Schritt-Workflow (getestet)
+
+Neu/vertieft in packages/mcp-server (nur dieses Subtree angefasst):
+- src/security.ts: strukturierte Pfadfehler ([CODE] + .code), Pfadlaengen- und
+  Steuerzeichen-Limits, `guardWriteTarget` (lstat-Symlink-Ablehnung inkl.
+  haengender Links, realpath-Erneutpruefung vor dem Rename).
+- src/store.ts: `validateProjectDeep` (verschachtelte Validierung vor jedem
+  Schreiben/Laden: endliche Zahlen inkl. modelRef.raw, Keyframe-Zeitfenster,
+  Animator-Daten, ID-Format/-Eindeutigkeit, Bone-Referenzen, strenge Maxima
+  als PROJECT_LIMITS), atomares Schreiben (O_EXCL-tmp + fsync + rename,
+  tmp-Restaufraeumung), Ueberschreibschutz ([FILE_EXISTS]), strukturierte
+  ProjectError-Codes. Realitaetsabgleich am echten Modell source-model.json
+  (36 Animationen/1042 Keyframes): dokumentierte Warn-Ausnahmen statt
+  Blockaden, Details in docs/REVIEW_FINDINGS.md Abschnitt 8.
+- src/tools.ts: ToolError mit .code, Fehler-Mapping ueber alle Schichten,
+  Eingabegrenzen (evaluate/batch/prozedural), export_bbmodel mit
+  Ueberschreibschutz, Tool-Dokumentation aktualisiert.
+- test/store-security-deep.test.ts (21 Tests) + test/mcp-workflow15.e2e.test.ts
+  (15 echte stdio-Schritte gegen den gebauten Server mit ECHTEM Modell,
+  Reimport-Rundlauf, Web-Konsument-Vergleich ueber die echten apps/web-
+  Funktionen readProjectDocument/classifyProject/poseAtTime, Sicherheits-
+  Regression ueber den Transport).
+- scripts/smoke.mjs erweitert; Lauf endet real mit `SMOKE OK`.
+
+Real ausgefuehrt (rohe letzte Zeilen):
+```text
+pnpm -r build   -> apps/web build: Done                                    (EXIT 0)
+pnpm -r test    -> apps/web test: Done   ; 278/278 Tests gruen ueber 5 Pakete (EXIT 0)
+                  (packages/mcp-server test:       Tests  53 passed (53))
+node packages/mcp-server/scripts/smoke.mjs -> SMOKE OK
+```
+(278/278: animation-core 62/62, figura-format 16/16, mcp-server 53/53,
+renderer 21/21, apps/web 126/126. Ein Zwischenlauf um 00:27 zeigte 6 fremde
+apps/web-Fehler aus paralleler Download-/ZIP-Arbeit einer anderen Welle in
+apps/web/src/lib/download.ts; diese waren im Abschlusslauf behoben.)
+Testwachstum mcp-server 17 -> 53. Offene Grenzen ehrlich in
+docs/REVIEW_FINDINGS.md Abschnitt 8F (TOCTOU-Restfenster, overwrite-Flag nur
+in-process, Web-Browser-Oeffnen manuell offen, u.a.).
+
+## Mission 2, Abschnitte 4+5 (Welle 3, Persistenz-/Download-Agent): Implementiert + real getestet
+
+Hinweis zur Ehrlichkeit vorweg: der oben notierte `pnpm -r test`-Lauf mit
+6 fehlgeschlagenen apps/web-Tests war der ZWISCHENSTAND meiner parallelen
+Dateien in `apps/web/src/lib/download.ts` (ZIP-Spread-Bug) — finaler Lauf
+nach Abschluss: 278/278 gruen (siehe unten). Alle folgenden Zahlen sind
+Echtbefunde aus realen Laeufen.
+
+### A. Projektverwaltung (Abschnitt 4) — real implementiert
+- `apps/web/src/lib/projectStore.ts`: vollstaendige `.moodlab.json`-Dokumente
+  (schemaVersion 1 ueber `@moodlab/animation-core`) inkl. Modell-Rohdaten,
+  eingebetteten Texturen (data:-URLs) und Animationen werden asynchron ueber
+  eine Backend-Abstraktion gespeichert: echter IndexedDB-Adapter
+  (`createIndexedDbBackend`, inkl. Quota-Fehler-Mapping) im Browser,
+  In-Memory-Backend (`createMemoryBackend`, optionales Speicherlimit) fuer
+  Tests/Node. localStorage haelt NUR kleine Einstellungen
+  (`readSettings`/`writeSettings`, 8-kB-Harte) plus die winzige
+  Legacy-Metadatenliste der noch nicht migrierten Routen.
+- Automatische Speicherung (`ProjectAutosaver`, Debounce, letzter Stand
+  gewinnt, `flush()` fuer Schliess-Pfad), Wiederherstellung nach
+  Browser-Neustart (bewiesen als Store-Neuaufbau ueber demselben persistierten
+  Datenbestand), Import/Export (reproduzierbares `.moodlab.json`),
+  Duplizieren, Umbenennen, Loeschen mit exakter Namensbestaetigung
+  (delete_guard) + Wiederherstellungs-Snapshots (max. 5 je Projekt),
+  verstaendliche Speicherfehler (`StorageError` mit Code
+  quota_exceeded/corrupt_data/not_found/invalid_input/...) fuer jede
+  Fehlerstelle.
+- Zwei-Lesepfade-Test (real): ein exportiertes Projekt wird web-lokal
+  (`readProjectDocument` + `describeProjectSelectors`) und ueber
+  `scripts/project-read-smoke.mjs` (laedt die echten Handler:
+  gebauter `@moodlab/animation-core`-Kern + Web-Handler via
+  Node-Type-Stripping, unabhaengige Selektor-Extraktion) gelesen — beide
+  Pfade liefern identische benannte Schluessel-Selektoren
+  (`schemaVersion`, `meta.name`, `modelRef.bones[i].name:parent`,
+  `animations[i].name`, ...).
+- Tests: `apps/web/src/lib/projectStore.test.ts`, 21 Tests (Roundtrip mit
+  echten source-model-Assets, Neustart-Pfad, Verwaltung, Loeschschutz,
+  Snapshot-Pruefung, Speicherfehler, Import/Export, Zwei-Lesepfade,
+  Autosave, Einstellungen, Legacy-API-Kompatibilitaet).
+
+### B. Echte Figura-Downloads (Abschnitt 5) — real implementiert
+- `apps/web/src/lib/download.ts` (bestehende Exporte bleiben stabil):
+  1. Vollstaendige `.bbmodel` mit integrierten Animationen ueber den
+     getesteten `serializeBbmodel`-Serializer; validiert durch den vorhandenen
+     `validateExport` (ok = true, 0 Fehler/0 Warnungen) inkl.
+     Roundtrip-Pruefungen. Belegt: UUIDs, Bone-Hierarchie, Pivot-(origin)-,
+     Koordinaten-(from/to)-, Texturdaten und Animations-Einstellungen sowie
+     Interpolationsmodi bleiben unveraendert; nicht modellierte Felder
+     (visible_box, multi_file_ruleset, group_name, scope, blend_weight, ...)
+     werden nicht still entfernt, sondern in `notes` sichtbar dokumentiert.
+  2. Einzel-Animationsdatei (`<name>.anim.json`): der unveraenderte
+     `animations[]`-Eintrag einer .bbmodel (Blockbench/Figura-Feldformat,
+     Doku-Massstab), per `toClip` lesbar und verlustfrei reintegrierbar.
+  3. Figura-Avatar-Paket als ECHTES ZIP (eigener ZIP-Writer: CRC32 + Zentral-
+     verzeichnis + EOCD, STORE, deterministische Zeitstempel) mit
+     Modul-Struktur laut offizieller Figura-Wiki: `avatar.json` (name/
+     description/autoScripts), `avatar.bbmodel`, `moodlab_control.lua`,
+     `animations/*.anim.json`, `manifest.json`. Extern geprueft mit
+     `python3 zipfile.testzip()` (None) und `unzip -t` ("No errors detected").
+  4. Lua-Steuerung (`buildFiguraLuaControl`): referenziert die Original-
+     Animationen ueber Figuras `animations.<model>.<name>`, zusaetzlich
+     `poseAt`-Pose-Funktion MIT AUSSCHLIESLICH LINEARER Interpolation;
+     catmullrom-Schluessel werden als lineare Naeherung in Dateikopf UND
+     manifest.json sichtbar benannt, Rotationen ohne Kuerzestwinkel-Logik.
+  5. Kategorie-Archiv (pro Kategorie die realen Eintraege) und
+     Gesamtbibliotheks-Archiv (alle 21), beide ueber dieselbe echte
+     ZIP-Struktur inkl. manifest.json; Laufzeit-Pfade
+     `buildCategoryArchiveFor`/`buildFullLibraryArchive` laden die echte
+     Bibliothek.
+- Tests: `apps/web/src/lib/download.test.ts` 4 -> 27 Tests (u.a. Export-
+  Roundtrip-Checkliste gegen echte source-model.json, Rohfeld-Erhalt,
+  catmullrom-Dokumentation, ZIP-CRC gegen Standard-Testvektor,
+  Paketstruktur + avatar.json-Minimalismus, Lua-Inhalte,
+  Kategorie/Gesamt-Archive, Byte-Identitaet bei Wiederholung).
+- Smoke-Skripte (real, ohne Browser): `scripts/export-smoke.mjs` laedt die
+  echten Web-Export-Handler (download.ts via Node-Type-Stripping) und die
+  gebauten Kernpakete, schreibt echte `avatar.bbmodel` (2.429.992 Bytes)
+  ein/aus (validateExport ok), baut das Figura-ZIP (2.552.821 Bytes,
+  CRC32 nachgeprueft) und die Lua-Datei; `scripts/project-read-smoke.mjs`
+  fuer den Zwei-Lesepfade-Test.
+
+### Real ausgefuehrt (rohe letzte Zeilen, nichts erfunden)
+```text
+pnpm -r build                                                    (EXIT 0)
+  apps/web build: ✓ built in 770ms
+  apps/web build: Done
+pnpm -r test                                                     (EXIT 0)
+  packages/animation-core test:  Tests  62 passed (62)
+  packages/figura-format test:   Tests  16 passed (16)
+  packages/renderer test:        Tests  21 passed (21)
+  packages/mcp-server test:      Tests  53 passed (53)
+  apps/web test:                 Tests  126 passed (126)   (= 278/278 gruen)
+pnpm audit --audit-level high                                    (EXIT 0)
+  No known vulnerabilities found
+node scripts/export-smoke.mjs /Users/tito/.hermes/cache/scratch/figura-moodlab-smoke
+  "roundtrip": { "reparseClips": 36, "validationOk": true, "errors": [], "warnings": [] }
+  "crc32Verified": true
+  SMOKE-OK
+python3 -c "zipfile.testzip()"  -> None ; unzip -t ... -> No errors detected in compressed data of moodlab-smoke.figura.zip.
+```
+Testwachstum apps/web 82 -> 126 (download.test.ts 4 -> 27,
+projectStore.test.ts neu 21); Gesamt 198 -> 278 (mcp-server 17 -> 53 kam
+vom parallelen Security-Agenten). Eine kontrollierte, auf apps/web begrenzte
+Dependency-Aenderung: `pnpm --filter web add @moodlab/figura-format@workspace:*`
+(noetig fuer validateExport/serializeBbmodel im echten Exportpfad;
+package.json + pnpm-lock minimal ergaenzt). Smoke-Arteakte liegen unter
+/Users/tito/.hermes/cache/scratch/figura-moodlab-smoke (nicht im Repo).
+Zwei-Lesepfade-Test setzt gebaute Workspace-Pakete voraus: `pnpm -r build`
+vor `pnpm -r test` ausfuehren (sonst klares Fehlersignal).
+
+### Offene Grenzen (transparent, nicht versteckt)
+- IndexedDB-Adapter ist real implementiert und typgeprueft, aber im
+  Unit-Testlauf (vitest, Node) nur ueber den In-Memory-Backend belegt; der
+  echte Browser-Neustart wurde strukturell (Store-Neuaufbau ueber gleichem
+  Persistent-Bestand) bewiesen, nicht in einem echten Browser-E2E
+  (Playwright/realer Neustart offen).
+- Die Routen (HomePage/EditorPage/ImportPage, Besitz UI-Welle) nutzen weiter
+  die Legacy-Metadatenliste in localStorage statt des neuen ProjectStore —
+  bewusst nicht angefasst; deren API ist kompatibel gehalten.
+- Die generierte Lua-Steuerung wurde nie in einer echten Figura-Instanz
+  ausgefuehrt; nur lineare Interpolation, catmullrom genaehert, Rotationen
+  ohne Kuerzestwinkel-Logik (in jeder Datei sichtbar dokumentiert).
+- Figura-Avatar-Paket: `avatar.json` bewusst ohne `"version"` (haette eine
+  Mindest-Figura-Version bedeutet); Paketgroesse ~2.5 MB uebersteigt die im
+  (deprecateden) Figura-Wiki genannte 100-kb-Grenze — vor echtem
+  Figura-Upload pruefen.
+- ZIP-Writer: STORE ohne Kompression (bewusst keine neue Dependency;
+  ZIPs groesser als mit Deflate, dafuer von python zipfile/unzip real
+  geprueft).
+- Texturen der .bbmodel behalten ihre `relative_path`-Angaben des Quell-
+  modells; die TexturDATEN sind eingebettete data:-URLs (Projekte haengen
+  nicht an lokalen Dateipfaden).
+
+## Wave 4 – Doku-Website (apps/docs): Astro Starlight, real gebaut
+
+- Ein kontrollierter scoped Add (NUR apps/docs): `pnpm add --filter
+  @moodlab/docs astro @astrojs/starlight @expressive-code/plugin-line-numbers`
+  -> `Packages: +251`, `Done in 3.4s using pnpm v12.11.2`. Im Lockfile ist als
+  Importer ausschliesslich `apps/docs` geaendert (`- apps/docs: {}`), alle
+  gepinnten Versionen der uebrigen Pakete bleiben (z.B.
+  `@modelcontextprotocol/sdk@1.32.2` mit gleicher Integrity); der Rest des
+  Diffs ist Reordering/Reformatting von pnpm v12, KEIN Lockfile-Regen.
+- Realer Build `pnpm --filter @moodlab/docs build` (Tail der realen Ausgabe):
+  ```
+  00:32:11   ├─ /user/timeline/index.html (+1ms)
+  00:32:11 ✓ Completed in 69ms.
+  00:32:11 [build] ✓ Completed in 426ms.
+  00:32:11 [starlight:pagefind] Building search index with Pagefind...
+  00:32:11 [starlight:pagefind] Found 19 HTML files.
+  00:32:11 [starlight:pagefind] Finished building search index in 184ms.
+  00:32:11 [WARN] [@astrojs/sitemap] The Sitemap integration requires the `site` astro.config option. Skipping.
+  00:32:11 [build] 19 page(s) built in 1.23s
+  00:32:11 [build] Complete!
+  ```
+- Ausgabe real auf Disk in `apps/docs/dist/` (19 HTML-Seiten, `pagefind/`,
+  `llms.txt`, `_astro/`). Im echten Browser gegen `dist` geprueft
+  (python3 http.server + Browser-Session): Suche "Timeline" liefert 11 echte
+  Pagefind-Treffer bis Ancherebene (`/user/timeline/#validierung`), Theme-
+  Schalter wechselt `data-theme` dark->light, Copy-Button schreibt den echten
+  Blockinhalt ins Clipboard (`create_project { root, name: "Held Laufe…`),
+  Zeilennummern-Gutter (`<div class="ln">1</div>`) + Shiki-Tokenfarben
+  (`--0:#82AAFF;--1:#3B61B0`, Dual-Theme) auf Codebloecken, Mobile 375x700:
+  `doc_scroll_width=375`, kein horizontales Overflow, Burger-Menu sichtbar.
+- `llms.txt` geschrieben: `apps/docs/public/llms.txt` -> `dist/llms.txt`
+  (HTTP 200), als Agent-Entry-Point mit allen 18 Handbuchseiten und
+  Quellpfaden; fuer Agenten sinnvoll, deshalb geschrieben.
+- Testlauf nach dem Umbau (`pnpm test`): 278/278 gruen ueber 5 Pakete
+  (animation-core 62 + figura-format 16 + renderer 21 + mcp-server 53 +
+  apps/web 126 = 278), EXIT 0 — identisch zum Ausgangsstand; nichts ausser
+  apps/docs (plus Append in diesen beiden Ledger-Dateien) angefasst.
