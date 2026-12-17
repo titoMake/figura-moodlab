@@ -1,0 +1,241 @@
+{
+  "format": "moodlab-demo-animation-library",
+  "format_version": 1,
+  "generator": "scripts/demo-library.mjs",
+  "generator_version": "moodlab-demo-library-v1",
+  "target_model": "packages/figura-format/data/demo.bbmodel.json",
+  "license": "MIT (see docs/LICENSE_ASSETS.md) — own generated content",
+  "categories": [
+    "neutral",
+    "happy",
+    "scared",
+    "tense",
+    "annoyed",
+    "exhausted",
+    "energetic",
+    "angry"
+  ],
+  "intensities": [
+    "subtle",
+    "normal",
+    "intense"
+  ],
+  "clips": [
+    {
+      "file": "neutral-subtle.animation.json",
+      "name": "mood_neutral_subtle",
+      "category": "neutral",
+      "intensity": "subtle",
+      "length": 4.8,
+      "keyframes": 53,
+      "bones": 3
+    },
+    {
+      "file": "neutral-normal.animation.json",
+      "name": "mood_neutral_normal",
+      "category": "neutral",
+      "intensity": "normal",
+      "length": 4,
+      "keyframes": 53,
+      "bones": 3
+    },
+    {
+      "file": "neutral-intense.animation.json",
+      "name": "mood_neutral_intense",
+      "category": "neutral",
+      "intensity": "intense",
+      "length": 3.4,
+      "keyframes": 53,
+      "bones": 3
+    },
+    {
+      "file": "happy-subtle.animation.json",
+      "name": "mood_happy_subtle",
+      "category": "happy",
+      "intensity": "subtle",
+      "length": 2.16,
+      "keyframes": 59,
+      "bones": 4
+    },
+    {
+      "file": "happy-normal.animation.json",
+      "name": "mood_happy_normal",
+      "category": "happy",
+      "intensity": "normal",
+      "length": 1.8,
+      "keyframes": 59,
+      "bones": 4
+    },
+    {
+      "file": "happy-intense.animation.json",
+      "name": "mood_happy_intense",
+      "category": "happy",
+      "intensity": "intense",
+      "length": 1.53,
+      "keyframes": 59,
+      "bones": 4
+    },
+    {
+      "file": "scared-subtle.animation.json",
+      "name": "mood_scared_subtle",
+      "category": "scared",
+      "intensity": "subtle",
+      "length": 1.8,
+      "keyframes": 59,
+      "bones": 3
+    },
+    {
+      "file": "scared-normal.animation.json",
+      "name": "mood_scared_normal",
+      "category": "scared",
+      "intensity": "normal",
+      "length": 1.5,
+      "keyframes": 52,
+      "bones": 3
+    },
+    {
+      "file": "scared-intense.animation.json",
+      "name": "mood_scared_intense",
+      "category": "scared",
+      "intensity": "intense",
+      "length": 1.275,
+      "keyframes": 47,
+      "bones": 3
+    },
+    {
+      "file": "tense-subtle.animation.json",
+      "name": "mood_tense_subtle",
+      "category": "tense",
+      "intensity": "subtle",
+      "length": 2.64,
+      "keyframes": 54,
+      "bones": 3
+    },
+    {
+      "file": "tense-normal.animation.json",
+      "name": "mood_tense_normal",
+      "category": "tense",
+      "intensity": "normal",
+      "length": 2.2,
+      "keyframes": 52,
+      "bones": 3
+    },
+    {
+      "file": "tense-intense.animation.json",
+      "name": "mood_tense_intense",
+      "category": "tense",
+      "intensity": "intense",
+      "length": 1.87,
+      "keyframes": 50,
+      "bones": 3
+    },
+    {
+      "file": "annoyed-subtle.animation.json",
+      "name": "mood_annoyed_subtle",
+      "category": "annoyed",
+      "intensity": "subtle",
+      "length": 1.92,
+      "keyframes": 55,
+      "bones": 3
+    },
+    {
+      "file": "annoyed-normal.animation.json",
+      "name": "mood_annoyed_normal",
+      "category": "annoyed",
+      "intensity": "normal",
+      "length": 1.6,
+      "keyframes": 55,
+      "bones": 3
+    },
+    {
+      "file": "annoyed-intense.animation.json",
+      "name": "mood_annoyed_intense",
+      "category": "annoyed",
+      "intensity": "intense",
+      "length": 1.36,
+      "keyframes": 55,
+      "bones": 3
+    },
+    {
+      "file": "exhausted-subtle.animation.json",
+      "name": "mood_exhausted_subtle",
+      "category": "exhausted",
+      "intensity": "subtle",
+      "length": 4.640000000000001,
+      "keyframes": 32,
+      "bones": 3
+    },
+    {
+      "file": "exhausted-normal.animation.json",
+      "name": "mood_exhausted_normal",
+      "category": "exhausted",
+      "intensity": "normal",
+      "length": 3.96,
+      "keyframes": 32,
+      "bones": 3
+    },
+    {
+      "file": "exhausted-intense.animation.json",
+      "name": "mood_exhausted_intense",
+      "category": "exhausted",
+      "intensity": "intense",
+      "length": 3.45,
+      "keyframes": 32,
+      "bones": 3
+    },
+    {
+      "file": "energetic-subtle.animation.json",
+      "name": "mood_energetic_subtle",
+      "category": "energetic",
+      "intensity": "subtle",
+      "length": 1.32,
+      "keyframes": 79,
+      "bones": 4
+    },
+    {
+      "file": "energetic-normal.animation.json",
+      "name": "mood_energetic_normal",
+      "category": "energetic",
+      "intensity": "normal",
+      "length": 1.1,
+      "keyframes": 79,
+      "bones": 4
+    },
+    {
+      "file": "energetic-intense.animation.json",
+      "name": "mood_energetic_intense",
+      "category": "energetic",
+      "intensity": "intense",
+      "length": 0.935,
+      "keyframes": 79,
+      "bones": 4
+    },
+    {
+      "file": "angry-subtle.animation.json",
+      "name": "mood_angry_subtle",
+      "category": "angry",
+      "intensity": "subtle",
+      "length": 1.68,
+      "keyframes": 57,
+      "bones": 4
+    },
+    {
+      "file": "angry-normal.animation.json",
+      "name": "mood_angry_normal",
+      "category": "angry",
+      "intensity": "normal",
+      "length": 1.4,
+      "keyframes": 49,
+      "bones": 4
+    },
+    {
+      "file": "angry-intense.animation.json",
+      "name": "mood_angry_intense",
+      "category": "angry",
+      "intensity": "intense",
+      "length": 1.19,
+      "keyframes": 44,
+      "bones": 4
+    }
+  ]
+}
