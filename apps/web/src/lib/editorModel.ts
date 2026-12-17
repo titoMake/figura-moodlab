@@ -20,6 +20,7 @@ import {
   type LoopMode,
   type Vec3,
 } from '@moodlab/animation-core';
+import type { ParsedBbmodel } from '@moodlab/figura-format';
 import { toAnimationClip } from './poseEvaluation';
 import { newProjectDocument, readProjectDocument } from './projectDocument';
 import type { FiguraAnimation } from '../types/figura';
@@ -291,9 +292,15 @@ export function buildClipExport(clip: AnimationClip): string {
 }
 
 /** Export des ganzen Projekts ueber das gemeinsame `.moodlab.json`-Schema. */
-export function buildProjectExport(clips: readonly AnimationClip[], name: string): string {
+export function buildProjectExport(clips: readonly AnimationClip[], name: string, model?: ParsedBbmodel): string {
   const project = newProjectDocument({ name });
   project.animations = clips.map((clip) => ({ ...clip }));
+  if (model) project.modelRef = {
+    source: 'avatar.bbmodel',
+    bones: model.model.bones.map(({ uuid, name, parent }) => ({ uuid, name, parent })),
+    elements: model.model.elements.map(({ uuid, name }) => ({ uuid, name })),
+    raw: structuredClone(model.raw),
+  };
   readProjectDocument(project); // gleiche Validierung wie der MCP-Pfad
   return `${JSON.stringify(project, null, 2)}\n`;
 }
