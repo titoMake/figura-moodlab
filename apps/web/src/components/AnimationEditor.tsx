@@ -38,6 +38,8 @@ import {
   type KeyframeRef,
 } from '../lib/editorModel';
 import { EditorSession, ZOOM_MAX, ZOOM_MIN } from '../lib/editorSession';
+import { effectiveTimelineScale, renderedSpanPx, timeToTrackX, trackXToTime, TRACK_LABEL_W } from '../lib/timelineGeometry';
+import { parseKeyframeNumber } from '../lib/numberInput';
 import { downloadTextFile } from '../lib/download';
 
 const CHANNELS_UI: readonly Channel[] = ['rotation', 'position', 'scale'];
@@ -86,9 +88,17 @@ export function AnimationEditor({ document: initialDocument, bones, activeClipId
   const [renameDraft, setRenameDraft] = useState<string | null>(null);
   const [axisDraft, setAxisDraft] = useState<Partial<Record<'x' | 'y' | 'z', string>>>({});
   const [timeDraft, setTimeDraft] = useState<string | null>(null);
+  /** Ablehnung einer Zahleneingabe — haengt an EINZELNEM Feld (REV-017). */
+  const [fieldError, setFieldError] = useState<{ field: 'x' | 'y' | 'z' | 'time'; message: string } | null>(null);
   const [dragOffset, setDragOffset] = useState(0);
   const dragRef = useRef<DragState | null>(null);
   const laneRef = useRef<HTMLDivElement | null>(null);
+  /** Erste Lane = Zeit-Ursprung fuer alle Zeit<->Pixel-Umrechnungen (REV-016). */
+  const laneAnchorRef = useRef<HTMLDivElement | null>(null);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  /** Sichtbare Spurbreite und gemessener Label-Versatz (live aus dem DOM). */
+  const [trackWidth, setTrackWidth] = useState(0);
+  const [laneOffset, setLaneOffset] = useState(TRACK_LABEL_W);
 
   const focusedBone = boneFocus || session.bones[0]?.uuid || '';
 
@@ -198,16 +208,46 @@ export function AnimationEditor({ document: initialDocument, bones, activeClipId
 
   /* ---------------- Timeline-Geometrie ---------------- */
   const duration = clip && clip.length > 0 ? clip.length : 1;
-  const widthPx = Math.max(duration * session.zoom + 24, 240);
+  const scale = effectiveTimelineScale(session.zoom, duration, trackWidth);
+  const widthPx = laneOffset + renderedSpanPx(duration, scale);
+
+  /**
+   * Spur-Masse live nachfuehren (REV-016): die effektive Skala und der
+   * Label-Versatz MUESSEN mit dem gerenderten DOM uebereinstimmen, sonst
+   * landen Klicks neben dem darstellbaren Zeitbereich und clippen stumm
+   * auf das Clip-Ende.
+   */
+  useEffect(() => {
+    const scroll = scrollRef.current;
+    if (!scroll || typeof ResizeObserver === 'undefined') return;
+    const measure = (): void => {
+      const anchor = laneAnchorRef.current;
+      const rows = laneRef.current;
+      let offset = TRACK_LABEL_W;
+      if (anchor && rows) {
+        const measured = anchor.getBoundingClientRect().left - rows.getBoundingClientRect().left;
+        if (Number.isFinite(measured) && measured > 0) offset = measured;
+      }
+      setLaneOffset(offset);
+      setTrackWidth(Math.max(scroll.clientWidth - offset, 1));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(scroll);
+    return () => observer.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clip?.uuid]);
 
   const timeAtClientX = useCallback(
     (clientX: number): number => {
-      const lane = laneRef.current;
-      if (!lane) return 0;
-      const rect = lane.getBoundingClientRect();
-      return (clientX - rect.left) / session.zoom;
+      const anchor = laneAnchorRef.current ?? laneRef.current;
+      const rows = laneRef.current;
+      if (!anchor) return 0;
+      const rect = anchor.getBoundingClientRect();
+      const origin = anchor === rows ? rect.left + laneOffset : rect.left;
+      return trackXToTime(clientX - origin, scale);
     },
-    [session],
+    [scale, laneOffset, session],
   );
 
   function onLanePointerDown(event: ReactPointerEvent<HTMLDivElement>): void {
@@ -287,16 +327,29 @@ export function AnimationEditor({ document: initialDocument, bones, activeClipId
   useEffect(() => {
     setAxisDraft({});
     setTimeDraft(null);
+    setFieldError(null);
     setConfirmClipDelete(false);
   }, [selId, clip?.uuid]);
 
+  /**
+   * Achsenwert aus dem Inspector (REV-017): leere/ueberlaufende Eingaben
+   * werden MIT Fehlermeldung am Feld abgelehnt — `Number('') === 0` coerced
+   * hier NICHT mehr still auf 0; die bestehenden Keyframe-Daten bleiben
+   * unangetastet (kein setValueForSelection-Aufruf bei Ablehnung).
+   */
   function commitAxis(axis: 'x' | 'y' | 'z', raw: string): void {
-    const value = Number(raw.replace(',', '.'));
-    if (!Number.isFinite(value)) {
-      setError(`Wert "${raw}" ist keine Zahl.`);
+    const parsed = parseKeyframeNumber(raw, { label: `Wert ${raw.trim() === '' ? '(leer)' : raw}` });
+    if (!parsed.ok) {
+      setFieldError({ field: axis, message: parsed.error });
+      setAxisDraft((draft) => {
+        const next = { ...draft };
+        delete next[axis];
+        return next;
+      });
       return;
     }
-    run(() => session.setValueForSelection(axis, value, { boneUuid: focusedBone, channel: activeChannel }));
+    setFieldError(null);
+    run(() => session.setValueForSelection(axis, parsed.value, { boneUuid: focusedBone, channel: activeChannel }));
     setAxisDraft((draft) => {
       const next = { ...draft };
       delete next[axis];
@@ -304,14 +357,17 @@ export function AnimationEditor({ document: initialDocument, bones, activeClipId
     });
   }
 
+  /** Keyframe-Zeit — dieselbe harte Validierung wie die Achsenwerte (REV-017). */
   function commitTime(raw: string): void {
-    const value = Number(raw.replace(',', '.'));
-    if (!Number.isFinite(value)) {
-      setError(`Zeit "${raw}" ist keine Zahl.`);
+    const parsed = parseKeyframeNumber(raw, { label: `Zeit ${raw.trim() === '' ? '(leer)' : raw}`, min: 0, max: clip?.length ?? 0 });
+    if (!parsed.ok) {
+      setFieldError({ field: 'time', message: parsed.error });
+      setTimeDraft(null);
       return;
     }
+    setFieldError(null);
     if (firstSelected) {
-      run(() => session.moveSelectedBy(value - firstSelected.kf.time));
+      run(() => session.moveSelectedBy(parsed.value - firstSelected.kf.time));
     }
     setTimeDraft(null);
   }
@@ -555,7 +611,9 @@ export function AnimationEditor({ document: initialDocument, bones, activeClipId
             <h3 className="ml-card__title">Timeline</h3>
             <div className="ml-editor__col">
               <label className="ml-field">
-                <span className="ml-field__label">Zoom ({Math.round(session.zoom)} px/s)</span>
+                <span className="ml-field__label">
+                  Zoom ({Math.round(scale)} px/s{scale > session.zoom ? ', fuer kurze Clips angepasst' : ''})
+                </span>
                 <input
                   type="range"
                   min={ZOOM_MIN}
@@ -623,12 +681,16 @@ export function AnimationEditor({ document: initialDocument, bones, activeClipId
               Timeline · <span className="ml-mono">{clip.name}</span>
             </h3>
             <div className="ml-etimeline">
-              <div className="ml-etimeline__scroll">
+              <div className="ml-etimeline__scroll" ref={scrollRef}>
                 <div className="ml-etimeline__inner" style={{ width: `${widthPx}px` }}>
                   <div
                     className="ml-etimeline__ruler"
                     onPointerDown={(e) => {
-                      (e.currentTarget as Element).setPointerCapture(e.pointerId);
+                      try {
+                        (e.currentTarget as Element).setPointerCapture(e.pointerId);
+                      } catch {
+                        /* synthetische/abgebrochene Pointer duerfen das Scrubbing nicht stoppen */
+                      }
                       run(() => session.scrub(timeAtClientX(e.clientX)));
                     }}
                     onPointerMove={(e) => {
@@ -638,7 +700,7 @@ export function AnimationEditor({ document: initialDocument, bones, activeClipId
                     {Array.from({ length: Math.floor(duration * 4) + 1 }, (_, i) => {
                       const t = i / 4;
                       return (
-                        <span key={i} className="ml-etimeline__tick" style={{ left: `${t * session.zoom}px` }}>
+                        <span key={i} className="ml-etimeline__tick" style={{ left: `${laneOffset + timeToTrackX(t, scale)}px` }}>
                           {i % 4 === 0 ? <b>{seconds(t)}s</b> : null}
                         </span>
                       );
@@ -651,16 +713,16 @@ export function AnimationEditor({ document: initialDocument, bones, activeClipId
                     onPointerMove={onLanePointerMove}
                     onDoubleClick={onLaneDoubleClick}
                   >
-                    {rows.map(([boneUuid, animator]) => (
+                    {rows.map(([boneUuid, animator], rowIndex) => (
                       <div className="ml-etimeline__row" key={boneUuid}>
                         <span className="ml-etimeline__bone" title={animator.name}>
                           {animator.name}
                         </span>
-                        <div className="ml-etimeline__lane">
+                        <div className="ml-etimeline__lane" ref={rowIndex === 0 ? laneAnchorRef : undefined}>
                           {animator.keyframes.map((kf) => {
                             const ref: KeyframeRef = { boneUuid, keyframeUuid: kf.uuid };
                             const selected = selectionKeys.has(kf.uuid);
-                            const left = (kf.time + (selected ? dragOffset : 0)) * session.zoom;
+                            const left = (kf.time + (selected ? dragOffset : 0)) * scale;
                             return (
                               <button
                                 key={kf.uuid}
@@ -686,7 +748,7 @@ export function AnimationEditor({ document: initialDocument, bones, activeClipId
                         </div>
                       </div>
                     ))}
-                    <div className="ml-etimeline__playhead" style={{ left: `${session.playhead * session.zoom}px` }} aria-hidden>
+                    <div className="ml-etimeline__playhead" style={{ left: `${laneOffset + session.playhead * scale}px` }} aria-hidden>
                       <span className="ml-etimeline__playhead-cap">{seconds(session.playhead)}s</span>
                     </div>
                   </div>
@@ -778,6 +840,7 @@ export function AnimationEditor({ document: initialDocument, bones, activeClipId
                         type="number"
                         step={0.042}
                         value={timeDraft ?? String(firstSelected.kf.time)}
+                        error={fieldError?.field === 'time' ? fieldError.message : undefined}
                         onChange={(e: ChangeEvent<HTMLInputElement>) => setTimeDraft(e.target.value)}
                         onBlur={(e) => (timeDraft !== null ? commitTime(e.target.value) : undefined)}
                         onKeyDown={(e: ReactKeyboardEvent<HTMLInputElement>) => {
@@ -796,6 +859,7 @@ export function AnimationEditor({ document: initialDocument, bones, activeClipId
                           type="number"
                           step={0.5}
                           value={axisValue(axis)}
+                          error={fieldError?.field === axis ? fieldError.message : undefined}
                           onChange={(e: ChangeEvent<HTMLInputElement>) =>
                             setAxisDraft((draft) => ({ ...draft, [axis]: e.target.value }))
                           }
