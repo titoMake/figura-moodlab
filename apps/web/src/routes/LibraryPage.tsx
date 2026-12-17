@@ -99,6 +99,13 @@ export function LibraryPage() {
         </p>
       </header>
 
+      <Card title="Originalavatar" description="Das freigegebene Figura-Originalmodell enthält seine eigenen 18 Animationen. Die folgenden 24 Demo-Clips gehören weiterhin zum separaten Demo-Rig.">
+        <div className="ml-card__actions">
+          <ButtonLink to="/editor" variant="primary">Originalmodell im Studio öffnen</ButtonLink>
+          <a className="ml-btn ml-btn--secondary" href={import.meta.env.BASE_URL + 'models/COPYBaseModel.bbmodel'} download>Originalmodell herunterladen</a>
+        </div>
+      </Card>
+
       {!verified ? (
         <Card title="Katalog wird geprüft">
           <ProgressBar

@@ -25,6 +25,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import type { AnimationDocument, Channel, Interpolation, LoopMode, Vec3 } from '@moodlab/animation-core';
+import { serializeBbmodel, type ParsedBbmodel } from '@moodlab/figura-format';
 import { Button, ButtonLink } from './Button';
 import { Icon } from './Icon';
 import { ClipPosePanel } from './PosePreview';
@@ -64,6 +65,7 @@ interface DragState {
 
 export interface AnimationEditorProps {
   document: AnimationDocument;
+  model?: ParsedBbmodel;
   bones?: BoneInfo[];
   activeClipId?: string;
   title: string;
@@ -74,7 +76,7 @@ export interface AnimationEditorProps {
   onDocumentChange?: (document: AnimationDocument) => void;
 }
 
-export function AnimationEditor({ document: initialDocument, bones, activeClipId, title, subtitle, backTo = '/library', backLabel = 'Zur Bibliothek', onDocumentChange }: AnimationEditorProps) {
+export function AnimationEditor({ document: initialDocument, model, bones, activeClipId, title, subtitle, backTo = '/library', backLabel = 'Zur Bibliothek', onDocumentChange }: AnimationEditorProps) {
   const [session] = useState(() => new EditorSession(initialDocument, { bones, activeClipId }));
   useSyncExternalStore(session.subscribe, session.getSnapshot, session.getSnapshot);
 
@@ -112,7 +114,7 @@ export function AnimationEditor({ document: initialDocument, bones, activeClipId
   const [selectedBoneUuid, setSelectedBoneUuid] = useState<string | null>(null);
   /** Letzte visuell editierte Keyframe (Feedback + Autosave). */
   const [visualEditMessage, setVisualEditMessage] = useState<string | null>(null);
-  const demoModel = useMemo(() => getDemoModel(), []);
+  const demoModel = useMemo(() => model ?? getDemoModel(), [model]);
   const elementToBone = useMemo(() => buildElementToBoneMap(demoModel.model), [demoModel]);
   const handleVisualEdit = useCallback(
     (message: string) => {
@@ -410,6 +412,32 @@ export function AnimationEditor({ document: initialDocument, bones, activeClipId
     if (!clip) return;
     downloadTextFile(`${clip.name}.animation.json`, buildClipExport(clip));
     session.setStatus(`${clip.name}.animation.json heruntergeladen.`);
+  };
+
+  const exportModel = (): void => {
+    if (!model) return;
+    run(() => {
+      const current = session.document;
+      const ids = new Set(current.clips.map((c) => c.uuid));
+      const raw = structuredClone(model.raw);
+      if (Array.isArray(raw['animations'])) {
+        raw['animations'] = raw['animations'].filter((a) =>
+          a !== null && typeof a === 'object' && !Array.isArray(a) &&
+          typeof a['uuid'] === 'string' && ids.has(a['uuid']));
+      }
+      const result = serializeBbmodel(current, raw);
+      // The shared serializer preserves original UUIDs; give new clips their IDs too.
+      if (Array.isArray(result.json['animations'])) {
+        const byName = new Map(current.clips.map((c) => [c.name, c.uuid]));
+        for (const a of result.json['animations']) {
+          if (a !== null && typeof a === 'object' && !Array.isArray(a) && typeof a['name'] === 'string') {
+            a['uuid'] = byName.get(a['name']) ?? a['uuid'] ?? '';
+          }
+        }
+      }
+      downloadTextFile('MoodLab-avatar.bbmodel', JSON.stringify(result.json, null, 2));
+      session.setStatus('Modell inklusive Animationen exportiert.');
+    });
   };
 
   const exportProject = (): void => {
@@ -964,6 +992,7 @@ export function AnimationEditor({ document: initialDocument, bones, activeClipId
               <Button variant="primary" icon="download" onClick={exportClip}>
                 Animation exportieren
               </Button>
+              {model && <Button variant="primary" icon="download" onClick={exportModel}>Modell exportieren (.bbmodel)</Button>}
               <Button variant="secondary" icon="download" onClick={exportProject}>
                 Projekt exportieren (.moodlab.json)
               </Button>

@@ -24,6 +24,7 @@ import { MOOD_LIBRARY, findMoodEntry } from '../data/library';
 import { peekAssistantClip } from '../lib/assistantGen';
 import { collectBones, documentFromClips, moodAnimationToClip } from '../lib/editorModel';
 import type { AnimationDocument, AnimationClip } from '@moodlab/animation-core';
+import { parseBbmodel } from '@moodlab/figura-format';
 import {
   buildEditorProjectClips,
   getProjectPersistence,
@@ -73,6 +74,12 @@ export function EditorPage() {
     };
   }, [projectId]);
 
+  const parsedModel = useMemo(() => {
+    const raw = opened?.document.modelRef?.raw;
+    if (!raw || typeof raw !== 'object' || !('elements' in raw) || !('outliner' in raw)) return null;
+    return parseBbmodel(raw);
+  }, [opened]);
+
   const { document, bones, activeClipId } = useMemo(() => {
     // Szenario-D-Reparatur: Editor-Clips = Projekt-Animationen (nicht 21 statische).
     const projectClips: AnimationClip[] | null = opened ? buildEditorProjectClips(opened.document) : null;
@@ -87,8 +94,8 @@ export function EditorPage() {
           entry?.source.uuid ??
           clips[0]?.uuid)
         : clips[0]?.uuid);
-    return { document: doc, bones: collectBones(doc), activeClipId: active };
-  }, [opened, animationName, assistantClip]);
+    return { document: doc, bones: collectBones(doc, parsedModel?.model.bones ?? []), activeClipId: active };
+  }, [opened, animationName, assistantClip, parsedModel]);
 
   // Debounce-Autosave: Aenderungen im Editor zurueck in den echten Store.
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -190,7 +197,9 @@ export function EditorPage() {
 
   return (
     <AnimationEditor
+      key={projectId ?? animationName ?? assistantClipId ?? 'demo'}
       document={document}
+      {...(parsedModel ? { model: parsedModel } : {})}
       bones={bones}
       activeClipId={activeClipId}
       title={projectName}

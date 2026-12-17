@@ -56,6 +56,7 @@
  * Keine Loeschungen, kein Deploy, keine Rechtsbehauptungen.
  */
 import { readFileSync, realpathSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join, relative } from 'node:path';
 import process from 'node:process';
@@ -136,6 +137,22 @@ export function gateRows(rows) {
 export const MANUAL_IMAGE_REVIEW_NOTE =
   'HINWEIS (ehrlich): Binaere Bildinhalte koennen maschinell NICHT auf Modellinhalte geprueft werden — die Sichtpruefung bleibt ein manueller Schritt.';
 
+// User explicitly approved this one uploaded model for public distribution.
+const APPROVED_AVATAR_PATH = 'models/COPYBaseModel.bbmodel';
+const APPROVED_AVATAR_SHA256 = '70de2212afdf2c0957c9990d36de1f64d2393c7330710920d03e25788be58990';
+function isApprovedAvatarPath(path) {
+  return path === APPROVED_AVATAR_PATH ||
+    path === 'apps/web/public/' + APPROVED_AVATAR_PATH ||
+    path === 'apps/web/dist/' + APPROVED_AVATAR_PATH;
+}
+function isApprovedAvatarFile(absPath) {
+  try {
+    return createHash('sha256').update(readFileSync(absPath)).digest('hex') === APPROVED_AVATAR_SHA256;
+  } catch {
+    return false;
+  }
+}
+
 /** Modell-Signatur: ab dieser Zahl eingebetteter Base64-PNGs spricht man von einem Textur-Buendel. */
 const MODEL_BUNDLE_PNG_THRESHOLD = 5;
 
@@ -169,6 +186,10 @@ export function runReleaseScan(root, dir) {
     try {
       text = readFileSync(absPath, 'utf8');
     } catch {
+      continue;
+    }
+    if (relPath === APPROVED_AVATAR_PATH) {
+      if (!isApprovedAvatarFile(absPath)) findings.push({path: relPath, class: 'APPROVED_ASSET_HASH_MISMATCH', evidence: 'Modell weicht von freigegebener Datei ab'});
       continue;
     }
     const { uuidHits, nameHits, base64Png } = countMarkerHits(text, markers);
@@ -273,7 +294,15 @@ export function main() {
   }
 
   const rows = scanRepository(root);
-  const buckets = gateRows(rows);
+  const approved = rows.filter((row) => isApprovedAvatarPath(row.relPath));
+  const buckets = gateRows(rows.filter((row) => !isApprovedAvatarPath(row.relPath)));
+  for (const row of approved) {
+    if (!isApprovedAvatarFile(join(root, row.relPath))) {
+      buckets.blocking.push({path: row.relPath, class: 'APPROVED_ASSET_HASH_MISMATCH', evidence: 'Modell weicht von freigegebener Datei ab'});
+    } else {
+      if (!opts.json) console.log('# APPROVED_USER_ASSET ' + row.relPath);
+    }
+  }
   const summary = {
     files: rows.length,
     blocking: buckets.blocking.length,
