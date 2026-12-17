@@ -458,8 +458,7 @@ export function AnimationEditor({ document: initialDocument, bones, activeClipId
           </span>
         </div>
         <p className="ml-subtle">
-          Alle Bearbeitungen laufen ueber @moodlab/animation-core (evaluateAt · EditOperation · AnimationHistory) —
-          derselbe Kern wie im MCP-Server.
+          Modell auswählen, Pose bearbeiten und Keyframes auf der Timeline setzen.
         </p>
       </header>
 
@@ -478,6 +477,12 @@ export function AnimationEditor({ document: initialDocument, bones, activeClipId
       <div className="ml-editor__grid">
         {/* -------- Linke Spalte: Animationen + Transport -------- */}
         <aside className="ml-editor__side">
+          <ModelHierarchy
+            parsed={demoModel}
+            selectedBoneUuid={selectedBoneUuid}
+            onSelectBone={setSelectedBoneUuid}
+          />
+
           <section className="ml-card ml-card--quiet" aria-label="Animationen">
             <h3 className="ml-card__title">Animationen ({session.document.clips.length})</h3>
             <div className="ml-animlist">
@@ -693,11 +698,6 @@ export function AnimationEditor({ document: initialDocument, bones, activeClipId
               </div>
             </div>
           </section>
-          <ModelHierarchy
-            parsed={demoModel}
-            selectedBoneUuid={selectedBoneUuid}
-            onSelectBone={setSelectedBoneUuid}
-          />
         </aside>
 
         {/* -------- Rechte Spalte: Timeline + Inspector -------- */}
@@ -813,10 +813,10 @@ export function AnimationEditor({ document: initialDocument, bones, activeClipId
             </div>
           </section>
 
-          <div className="ml-editor__row ml-editor__row--wrap">
+          <div className="ml-editor__properties">
             {/* -------- Inspector -------- */}
             <section className="ml-card ml-card--quiet ml-editor__inspector" aria-label="Keyframe-Inspector">
-              <h3 className="ml-card__title">Inspector</h3>
+              <h3 className="ml-card__title">Eigenschaften</h3>
               <div className="ml-editor__col">
                 <TextField
                   label="Animationsname"
