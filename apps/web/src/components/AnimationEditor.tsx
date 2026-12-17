@@ -441,7 +441,7 @@ export function AnimationEditor({ document: initialDocument, model, bones, activ
   };
 
   const exportProject = (): void => {
-    downloadTextFile(`${title}.moodlab.json`, buildProjectExport(session.document.clips, title));
+    downloadTextFile(`${title}.moodlab.json`, buildProjectExport(session.document.clips, title, model));
     session.setStatus(`${title}.moodlab.json heruntergeladen.`);
   };
 
