@@ -8,37 +8,13 @@ import { LIBRARY_STATS, MOOD_CATEGORIES } from '../data/library';
 import { formatBytes } from '../lib/format';
 import { readJsonFileWithProgress, type ReadProgress } from '../lib/fileRead';
 import { buildParsedImport } from '../lib/importReport';
-import {
-  listProjects,
-  nextProjectId,
-  saveImportReport,
-  saveProject,
-  type MoodLabProject,
-} from '../lib/projectStore';
+import { saveImportReport } from '../lib/projectStore';
+import { getProjectPersistence, type ProjectListItem } from '../lib/projectPersistence';
 
 interface ReadState {
   kind: 'projekt' | 'avatar';
   fileName: string;
   progress: ReadProgress;
-}
-
-function animationNamesFrom(data: unknown): string[] {
-  if (!data || typeof data !== 'object') return [];
-  const record = data as Record<string, unknown>;
-  if (record.format === 'figura-animation' && record.animation && typeof record.animation === 'object') {
-    const name = (record.animation as { name?: unknown }).name;
-    return typeof name === 'string' && name.length > 0 ? [name] : [];
-  }
-  if (Array.isArray(record.animations)) {
-    return record.animations
-      .map((entry) => (entry && typeof entry === 'object' ? String((entry as { name?: unknown }).name ?? '') : ''))
-      .filter((name) => name.length > 0);
-  }
-  return [];
-}
-
-function looksLikeProject(data: unknown): boolean {
-  return animationNamesFrom(data).length > 0;
 }
 
 export function HomePage() {
@@ -47,21 +23,37 @@ export function HomePage() {
   const avatarInput = useRef<HTMLInputElement>(null);
   const [read, setRead] = useState<ReadState | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [projects, setProjects] = useState<MoodLabProject[]>([]);
+  const [projects, setProjects] = useState<ProjectListItem[]>([]);
 
+  // Persistenz (Mission 3): Projektliste aus dem echten IndexedDB-Store laden.
   useEffect(() => {
-    setProjects(listProjects());
+    let cancelled = false;
+    void getProjectPersistence()
+      .list()
+      .then((list) => {
+        if (!cancelled) setProjects(list);
+      })
+      .catch(() => {
+        if (!cancelled) setProjects([]);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  function createNewProject(): void {
-    const project = saveProject({
-      id: nextProjectId(),
-      name: `Neues Projekt ${new Date().toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}`,
-      createdAt: new Date().toISOString(),
-      source: 'neu',
-      animationNames: [],
-    });
-    navigate(`/editor?project=${project.id}`);
+  async function refreshProjects(): Promise<void> {
+    try {
+      setProjects(await getProjectPersistence().list());
+    } catch {
+      setProjects([]);
+    }
+  }
+
+  async function createNewProject(): Promise<void> {
+    const name = `Neues Projekt ${new Date().toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}`;
+    const created = await getProjectPersistence().createNew(name);
+    await refreshProjects();
+    navigate(`/editor?project=${created.id}`);
   }
 
   async function handleProjectFile(file: File): Promise<void> {
@@ -71,19 +63,17 @@ export function HomePage() {
       const data = await readJsonFileWithProgress(file, (progress) =>
         setRead({ kind: 'projekt', fileName: file.name, progress }),
       );
-      if (!looksLikeProject(data)) {
-        throw new Error('Keine Figura- oder MoodLab-Animationsdaten gefunden (erwartet: .json mit "animations" oder "figura-animation"-Export).');
+      // Vollstaendiges Projekt (inkl. Modell-/Textur-/Animationsdaten) in den
+      // echten Store legen — so restauriert es nach einem Session-Reload.
+      const opened = await getProjectPersistence().recordFileProject(data, file.name);
+      if (!opened) {
+        throw new Error(
+          'Keine Figura- oder MoodLab-Animationsdaten gefunden (erwartet: .moodlab.json oder .json mit "animations").',
+        );
       }
-      const project = saveProject({
-        id: nextProjectId(),
-        name: file.name.replace(/\.(json|bbmodel)$/i, ''),
-        createdAt: new Date().toISOString(),
-        source: 'datei',
-        fileName: file.name,
-        animationNames: animationNamesFrom(data),
-      });
       setRead(null);
-      navigate(`/editor?project=${project.id}`);
+      await refreshProjects();
+      navigate(`/editor?project=${opened.id}`);
     } catch (err) {
       setRead(null);
       setError(err instanceof Error ? `Öffnen fehlgeschlagen: ${err.message}` : 'Öffnen fehlgeschlagen (unbekannter Fehler).');
@@ -122,7 +112,7 @@ export function HomePage() {
           JSON-Downloads und ein Timeline-Editor pro Animation.
         </p>
         <div className="ml-hero__actions">
-          <Button variant="primary" size="lg" icon="plus" onClick={createNewProject}>
+          <Button variant="primary" size="lg" icon="plus" onClick={() => void createNewProject()}>
             Neues Projekt
           </Button>
           <Button variant="secondary" size="lg" icon="folder" onClick={() => projectInput.current?.click()}>
@@ -274,6 +264,11 @@ export function HomePage() {
                       {new Date(project.createdAt).toLocaleString('de-DE')}
                     </MetaItem>
                     <Badge>{project.source === 'neu' ? 'Neu angelegt' : `Quelle: ${project.fileName ?? 'Datei'}`}</Badge>
+                    {project.origin === 'legacy' ? (
+                      <Badge tone="warn" title="Alt-Eintrag: Daten lagen nur als Metadaten vor, wiederhergestellt aus der Bibliothek">
+                        Alt
+                      </Badge>
+                    ) : null}
                     <MetaItem title="Im Projekt referenzierte Animationen">
                       {project.animationNames.length > 0
                         ? `${project.animationNames.length} Animationen`

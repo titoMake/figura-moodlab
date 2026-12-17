@@ -67,9 +67,11 @@ export interface AnimationEditorProps {
   subtitle?: string;
   backTo?: string;
   backLabel?: string;
+  /** Optionaler Hook: meldet das aktuelle Dokument nach jeder Aenderung (fuer Autosave). */
+  onDocumentChange?: (document: AnimationDocument) => void;
 }
 
-export function AnimationEditor({ document: initialDocument, bones, activeClipId, title, subtitle, backTo = '/library', backLabel = 'Zur Bibliothek' }: AnimationEditorProps) {
+export function AnimationEditor({ document: initialDocument, bones, activeClipId, title, subtitle, backTo = '/library', backLabel = 'Zur Bibliothek', onDocumentChange }: AnimationEditorProps) {
   const [session] = useState(() => new EditorSession(initialDocument, { bones, activeClipId }));
   useSyncExternalStore(session.subscribe, session.getSnapshot, session.getSnapshot);
 
@@ -123,11 +125,12 @@ export function AnimationEditor({ document: initialDocument, bones, activeClipId
       setError(null);
       try {
         fn();
+        onDocumentChange?.(session.document);
       } catch (err) {
         setError(err instanceof Error ? err.message : String(err));
       }
     },
-    [],
+    [onDocumentChange, session],
   );
 
   useEffect(() => {

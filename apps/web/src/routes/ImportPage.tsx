@@ -7,6 +7,7 @@ import { readJsonFileWithProgress, type ReadProgress } from '../lib/fileRead';
 import { buildParsedImport, type ParsedImport } from '../lib/importReport';
 import { formatBytes } from '../lib/format';
 import { readImportReport, saveImportReport } from '../lib/projectStore';
+import { getProjectPersistence, type OpenedProject } from '../lib/projectPersistence';
 
 export function ImportPage() {
   const fileInput = useRef<HTMLInputElement>(null);
@@ -18,9 +19,13 @@ export function ImportPage() {
   });
   const [read, setRead] = useState<{ fileName: string; progress: ReadProgress } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Persistenz (Mission 3): importierte Modelle/Animationen werden als echtes
+  // Projekt im IndexedDB-Store abgelegt und sind damit wiederherstellbar.
+  const [savedProject, setSavedProject] = useState<OpenedProject | null>(null);
 
   async function handleFile(file: File): Promise<void> {
     setError(null);
+    setSavedProject(null);
     setRead({ fileName: file.name, progress: { loaded: 0, total: file.size } });
     try {
       const data = await readJsonFileWithProgress(file, (progress) =>
@@ -30,6 +35,16 @@ export function ImportPage() {
       saveImportReport(parsed);
       setReport(parsed);
       setRead(null);
+      // Enthaelt die Datei echte Animationen/Modellrohdaten, wird sie als
+      // vollstaendiges Projekt im echten Store persistiert.
+      if (parsed.animations.length > 0) {
+        try {
+          const opened = await getProjectPersistence().recordFileProject(data, file.name);
+          setSavedProject(opened);
+        } catch {
+          setSavedProject(null); // Analyse bleibt gueltig, Speichern optional
+        }
+      }
     } catch (err) {
       setRead(null);
       setError(err instanceof Error ? `Import fehlgeschlagen: ${err.message}` : 'Import fehlgeschlagen (unbekannter Fehler).');
@@ -88,6 +103,21 @@ export function ImportPage() {
             <Icon name="alert" />
           </span>
           <div className="ml-note__body">{error}</div>
+        </div>
+      ) : null}
+
+      {savedProject ? (
+        <div className="ml-note ml-note--neutral" role="status">
+          <span className="ml-note__icon">
+            <Icon name="folder" />
+          </span>
+          <div className="ml-note__body">
+            Als Projekt „{savedProject.name}“ gespeichert ({savedProject.animationNames.length} Animationen) —
+            wiederherstellbar aus dem lokalen Speicher.{' '}
+            <ButtonLink to={`/editor?project=${savedProject.id}`} variant="secondary" size="sm" iconAfter="chevron-right">
+              Im Editor öffnen
+            </ButtonLink>
+          </div>
         </div>
       ) : null}
 
