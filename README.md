@@ -25,3 +25,38 @@ Befehle: `pnpm install --frozen-lockfile && pnpm -r build && pnpm -r test` (Wurz
 5. **`evaluate_animation` nimmt höchstens 128 Zeitpunkte pro Aufruf** an.
 6. **Loop-Wrap ist IEEE-Modulo.** `2.3 % 1` ist `0.2999…`, nicht exakt `0.3`; beide Pfade verhalten sich identisch, gerundete Zwischenzeiten sind aber nicht exakt gleich (im Paritäts-Test als Grenze hinterlegt).
 7. **Persistenz:** Projektdateien liegen unter `MOODLAB_PROJECT_ROOTS` (Werkzeuge brauchen eine freigegebene Wurzel), die Web-App speichert Projekte zusätzlich im Browser-`localStorage`.
+
+---
+
+## Status-Ergaenzung Dezember 2026 (Release-Vorbereitung, append-only)
+
+Ehrliche Aktualisierung ohne Aenderung der Abschnitte oben (deren
+"Grenzen"-Liste ist teilweise aelter als die spaeteren Wellen — offen
+dokumentiert in `docs/REVIEW_FINDINGS.md`, Befunde REV-004/REV-005).
+
+- **Finaler Bericht:** `docs/FINAL_RELEASE_REPORT.md` — Commit, PR-Link,
+  CI-Link, Testzahlen, Audit, E2E, Performance, Preview-Befehle, offene
+  Punkte, Lizenz-Status und befuellte Release-Checklist mit Quellen.
+- **Teststand (2026-12-17, realer Lauf `pnpm -r test`):** 315/315 ueber
+  5 Pakete (animation-core 62, figura-format 16, renderer 21, mcp-server 53,
+  apps/web 163). CI auf `48187a6` gruen.
+- **21 Clips statt der 18 oben:** `apps/web/src/data/mood-animations.json`
+  enthaelt 21 Animationen = 18 Mood-Clips (6 Kategorien x 3) + die 3
+  Wut-Clips `Madbase`/`glaremad1`/`glaremad2`; beide Zaehlweisen sind real
+  verschieden abgegrenzt.
+- **WICHTIG — Lizenz/Rechte ungeklaert (Release-Gate):** Modell, Texturen und
+  die Animationsdaten stammen aus dem privaten Avatar-Kontext (oben Zeilen 1-9)
+  und duerfen laut Repo-Checkliste "nicht zur Weiterveroeffentlichung ohne
+  Freigabe" verteilt werden. Eine schriftliche Freigabe des Avatar-Inhabers ist
+  im Repo NICHT nachweisbar; die MIT-Lizenz dieses Repos deckt die Daten nicht
+  ab. Betroffen u.a. `index.html` (52 eingebettete Base64-PNG-Texturen),
+  `packages/figura-format/data/source-model.json`, `apps/web/src/data/mood-animations.json`,
+  `assets/preview-loop.webp` — Details und benoetigte Freigaben:
+  `docs/REVIEW_FINDINGS.md` (Wave 6). Bis dahin kein Produktiv-Release/Merge
+  nach `main` mit Datenverteilung (die Live-URL oben verteilt bereits).
+- **Audit-Stand aktuell:** `pnpm audit --audit-level high` zeigt nur noch
+  3 moderate (`css-what` in der Doku-Toolchain `apps/docs > astro > svgo`),
+  High/Critical = 0 (zod/vitest in `apps/web` sind auf ^4.6.7/^4.1.12).
+- **Preview real geprueft (2026-12-17):** `pnpm -r build` gefolgt von
+  `pnpm --filter web preview --port 4173` — HTTP 200 fuer Seite und
+  JS-Asset bestaetigt; Ablaufsiehe `docs/FINAL_RELEASE_REPORT.md`, Abschnitt 9.

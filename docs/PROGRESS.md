@@ -351,3 +351,60 @@ Eigenes, ehrlich abgegrenztes Abschnitts-Append — nichts aus Wave 1-4 geloesch
   `test.fail()`-Zustand aus Wave 4; erwartetes Verhalten entspricht jetzt
   genau dem Fix (Wert bleibt erhalten, `ist keine Zahl`-Alert erscheint) —
   die `test.fail`-Markierung dort wurde aber nicht angehoben (Scope-grenze).
+
+---
+
+## Wave 6 — Docs-Finalisierung + Lizenz-Review (2026-12-17, append-only)
+
+Eigenes, ehrlich abgegrenztes Abschnitts-Append — nichts aus Wave 1-5 geloescht.
+Aufgabenbereich dieser Welle war AUSSCHLIESSLICH Dokumentation (docs/Tree +
+Root-README) plus Recherche; KEIN Code, KEINE Tests, KEINE Benchmarks geaendert,
+kein Merge, kein Deploy.
+
+### Durchgefuehrte Arbeiten
+1. **Lizenz-/Nutzungsrechte-Review (Task A)** in `docs/REVIEW_FINDINGS.md`
+   (Wave-6-Abschnitt): Herkunft von Modell/Texturen/Animationen aus dem privaten
+   Avatar-Kontext belegt, 21 Clips real gezaehlt (`apps/web/src/data/mood-animations.json`),
+   betroffene Dateien konkret benannt (u.a. `index.html` mit 52 Base64-PNG-
+   Texturen, `packages/figura-format/data/source-model.json` mit 340 Elementen/
+   51 Texturen/36 Animationen), Rechtezustand UNGEKLAERT ohne jede Freigabe-
+   behauptung. Ergebnis: Release-Gate gesperrt bis schriftliche Freigaben.
+2. **Dokumentations-Genauigkeitspass (Task B)**: Nachtraege in
+   `docs/KNOWN_ISSUES.md` (Audit-Stand korrigiert, Lizenz-Hinweis), `docs/RELEASE_CHECKLIST.md`
+   (Evidenz-Status je DoD-Punkt), `docs/ACCEPTANCE_TESTS.md` (Szenarien A-H mit
+   echten Beweisen), `docs/REVIEW_FINDINGS.md`, `docs/ARCHITECTURE.md`
+   (Asset-/Lizenz-Schicht), `docs/PERFORMANCE.md` (echte Benchmark-Zahlen),
+   Root-`README.md` (Status/Lizenz-Ergaenzung) — jeweils append-only.
+3. **Finaler Release-Bericht (Task C)**: neue Datei `docs/FINAL_RELEASE_REPORT.md`
+   mit den geforderten Abschnitten in der vorgegebenen Reihenfolge.
+
+### Reale Verifikationen dieser Welle (eigene Laeufe, 2026-12-17)
+- `pnpm -r test` (EXIT 0): 62+16+21+53+163 = **315/315** ueber 5 Pakete
+  (animation-core 62/6, figura-format 16/1, renderer 21/3, mcp-server 53/6,
+  apps/web 163/11) — identisch zum CI-Stand auf `48187a6`.
+- `pnpm audit --audit-level high` (EXIT 0): "3 vulnerabilities found,
+  Severity: 3 moderate" (css-what, ausschliesslich apps/docs-Astro-Toolchain);
+  High/Critical = 0. Die KNOWN_ISSUES-Zeile "1 high + 2 critical" ist damit
+  tatsaechlich veraltet (zod ^4.6.7 / vitest ^4.1.12 stehen in `apps/web/package.json`).
+- `gh run view 50005463950`: conclusion `success`, headSha
+  `48187a690cf35cff9c5e2606e92b3b3d45f96f49` (gleichzeitig als "erfolgreicher
+  CI-Link" im Bericht verankert); `gh pr view 1`: PR #1 offen auf
+  `feat/moodlab-studio`.
+- **Preview-Startbefehle real ausgefuehrt:** `pnpm --filter web preview --port 4173`
+  gegen das gebaute `apps/web/dist` gestartet — `GET /` lieferte HTTP 200
+  (HTML mit `lang="de"`, Titel "MoodLab — Figura Animation Studio", 1.326 B),
+  `GET /assets/index-CnywciT6.js` HTTP 200 (987.357 B). Danach Server beendet.
+- E2E-Lauf dieser Welle bewusst NICHT gestartet (Test-Bereich liegt in der
+  parallelen Arbeitswelle); zitiert werden die on-disk vorliegenden echten
+  Laufnachweise (`tests/e2e/test-results/.last-run.json` + Artefakte +
+  `tests/e2e/README.md`-Status 18 passed / 2 skipped / 2 `test.fail`).
+
+### Ehrliche Reste dieser Welle
+- `docs/screenshots/` existiert weiterhin nicht (Screenshot-Aufnahme laeuft
+  parallelen Scope); im Bericht als "nicht verfuegbar" gefuehrt, keine
+  Dateinamen erfunden.
+- Benchmark-Datei `benchmarks/results/benchmark-2026-12-16T23-59-29-156Z.json`
+  stammt aus dem Wave-4/5-Zeitfenster VOR dem REV-016-Fix; so im Bericht
+  eingeordnet.
+- Ungeaenderte Altbestaende: G4b/D2-`test.fail`-Marker (Scope paralleler Welle),
+  C2 nicht nachgelaufen, H4 Blockbench-Pruefung blockiert, Lizenz-Gate offen.

@@ -227,3 +227,99 @@ halb-Limit (±1e6 fuer Koerperpositionen) abgelehnt. Nachher (Browser):
 - `tests/e2e` wurde aus Scope-Gruenden NICHT angefasst; die dortige `G4b`-
   Markierung `test.fail()` bleibt unveraendert, obwohl das dokumentierte
   Verhalten jetzt produziert wird (Erwartung dort deckt sich mit dem Fix).
+
+---
+
+## Wave 6 — Lizenz-/Nutzungsrechte-Review der Daten-Assets (2026-12-17, append-only)
+
+Auftragsgemaess ehrliche Faktensammlung zu Herkunft und Vertriebsrechten von
+Modell-, Textur- und Animationsdateien. KEINE Rechtsberatung, KEINE Freigabe —
+der Zustand wird unten exakt als ungeklaert gefuehrt.
+
+### Herkunft (belegt durch reale Repo-Dokumente)
+- Root-`README.md` (Zeilen 1-9): die Mood-Animationen sind fuer "Justins
+  Figura-Avatar" erstellt, "im Stil seiner Wut-Animationen (`Madbase`/`glaremad`)";
+  die Quelldateien (Animationen, Generator, Doku) liegen im Branch
+  `docs/mood-animationen` von `justintime2k/Justins-wundertuetuet` — privates
+  Repository, privater Avatar-Kontext.
+- `docs/RELEASE_CHECKLIST.md` (Zeile 16, fruehere Welle): "Rechteklarung: Daten
+  stammen aus privatem Avatar-Kontext, nicht zur Weiterveroeffentlichung ohne
+  Freigabe".
+- Die Repo-`LICENSE` ist MIT, (c) 2026 titoMake / MoodLab contributors. Ihr
+  Wortlaut betraf "the Software and associated documentation files" der
+  Lizenzgeber — er begruendet KEINE Rechte an Daten eines Dritten (Avatar-Modell,
+  Texturen, Animationsdaten aus dem privaten Kontext).
+
+### Konkret betroffene Assets (real geprueft/gezaehlt)
+1. `index.html` (Repo-Root, 1.917.479 Bytes): eingebettetes Avatar-Modell mit
+   52 als `data:image/png;base64` eingebetteten Texturen (geprueft per
+   Vorkommenszaehlung im Dokument). Der Standalone-Viewer verteilt damit
+   Modellgeometrie + Textur-Set.
+2. `packages/figura-format/data/source-model.json` (1.282.455 Bytes): reales
+   Quellmodell aus dem Avatar-Kontext — 340 Elemente, 51 Textureintraege,
+   36 Animationen (Struktur-Daten per Parser geprueft). Eingabe der figura-format-
+   Tests, des E2E-Szenarios H (Import 1,28 MB) und des Benchmarks
+   (`import_source_model`, 61 ms).
+3. `apps/web/src/data/mood-animations.json`: exakt 21 Clips (real gezaehlt:
+   Fearbase/glarefear1/glarefear2, Tensebase/glaretense1/glaretense2,
+   Happybase/glarehappy1/glarehappy2, Annoybase/glareannoy1/glareannoy2,
+   Exhaustbase/glareexhaust1/glareexhaust2, Energybase/glareenergy1/glareenergy2,
+   Madbase/glaremad1/glaremad2; Gruppe "mood"). Benennung und Bewegungsdaten
+   leiten sich aus dem `Madbase`/`glaremad`-Kontext der Original-Wut-Animationen
+   ab (README) — 21 = 18 Mood-Clips (6 Kategorien x 3) + 3 Wut-Clips; damit sind
+   die Zahlen "18" (Root-README) und "21" (RELEASE_CHECKLIST) beides real,
+   verschieden abgegrenzt.
+4. `assets/preview-loop.webp`: Bewegtbild-Vorschau des Avatars — Ableitung, die
+   Modell/Texturen sichtbar zeigt.
+5. Nicht committed, aber Verteilungsrelevant fuer Exportpfade:
+   `tests/e2e/artifacts/scenario-a-project.moodlab.json` (1.036.452 B),
+   `scenario-b/h-edited-animation.json`, `scenario-d-project.moodlab.json` usw.
+   enthalten eingebettete Modell-/Animationskopien (laut `tests/e2e/README.md`
+   nie zu committen) — jede User-Funktion "Projekt exportieren" erzeugt solche
+   Ableitungen ebenfalls.
+
+### Rechtezustand
+- **UNGEKLAERT / OFFEN.** Im Repo liegt KEINE Asset-Lizenz vor (kein LICENSE/COPYING
+  fuer Daten, kein CC-Verweis, kein Urheber-Nachweis fuer Texturen), und es gibt
+  KEIN Dokument einer schriftlichen Freigabe des Avatar-Inhabers (Justin /
+  `justintime2k`). Die MIT-Lizenz des Repos deckt diese Daten nicht ab.
+- Bereits real vorhandene Oeffentlichkeit: die Live-URL der Root-README
+  (`https://titoMake.github.io/figura-moodlab/`) verteilt ueber den Pages-Deploy
+  von `main` genau das `index.html` inkl. eingebetteter Texturen — also genau die
+  "Weiterveroeffentlichung", die laut Checklisten-Notiz ohne Freigabe nicht
+  erfolgen darf. Das ist ein reales, offenes Vertriebsrisiko, keine Hypothese.
+
+### Konkret benoetigte Freigaben (bisher NICHT erteilt/nachgewiesen)
+a. Schriftliche Veroeffentlichungs- und Vertriebserlaubnis des Avatar-Inhabers
+   (Justin / `justintime2k`) fuer: Modellgeometrie, Textur-Set, die 21
+   Animations-Clips inkl. der aus `Madbase`/`glaremad` abgeleiteten Motion- und
+   Namensdaten.
+b. Klaerung der Textur-Urheberschaft: falls der Avatar Dritttexturen enthaelt,
+   Zustimmung dieser Rechteinhaber oder Ersatz der Texturen.
+c. Festlegung der zulaessigen Daten-Lizenz (z.B. CC-BY mit Namensnennung) oder
+   beschraenkte Nutzung ausschliesslich privat ohne Verteilung.
+d. Ausdrueckliche Zustimmung zur oeffentlichen GitHub-Pages-Verteilung — oder
+   vor Merge/Release Entfernen der eingebetteten Assets aus dem Deploy
+   (bzw. Ersatz durch nicht-reale Testdaten, z.B. das vorhandene E2E-Fixture
+   `tests/e2e/fixtures/avatar-demo.bbmodel.json`, 2.237 B, synthetisch).
+
+### Nicht geklaert werden konnte (ehrlich)
+- Ob der Avatar-Inhaber der bisherigen Veroeffentlichung stillschweigend oder
+  muendlich zugestimmt hat — kein Nachweis im Repo.
+- Ob saemtliche Texturen Originalarbeiten des Avatars sind.
+- Rechtliche Einordnung der "im Stil von"-Ableitung der Wut-Animationen.
+
+**Ergebnis: keine Freigabe erteilt, keine Freigabe nachgewiesen. Status bleibt
+gesperrt bis (a)-(d) schriftlich vorliegen.** Die vollen Konsequenzen fuer den
+Release-Prozess stehen in `docs/FINAL_RELEASE_REPORT.md`, Abschnitt 11.
+
+### Weitere Dokumentations-Befunde dieser Welle (Genauigkeit)
+- `docs/KNOWN_ISSUES.md` Zeilen 3-7 (Sicherheitsabschnitt) waren gegenueber dem
+  heutigen Audit-Stand veraltet ("3 moderate + 1 high + 2 critical"); heutiger
+  Live-Lauf: nur 3 moderate. Korrektur als Nachtrag dortselbst, Originaltext
+  bleibt stehen (append-only Auftrag).
+- Root-`README.md` Punkt 5 ("höchstens 128 Zeitpunkte") deckt sich laut
+  INDEPENDENT_REVIEW REV-004 nicht mit dem Code (Limit 2000 in
+  `packages/mcp-server/src`); die Grenzen-Liste der README ist insgesamt
+  aelter als die Wave-3/5-Lieferungen (REV-005). Beides bleibt als Dokument-
+  Pflege offen, nicht als Code-Befund (kein Code in dieser Welle angefasst).
