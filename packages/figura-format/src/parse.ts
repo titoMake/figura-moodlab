@@ -140,12 +140,22 @@ function parseOutlinerNode(value: unknown, path: string): OutlinerNode | { type:
   };
 }
 
+/**
+ * Baut Parent/Children-Maps aus der Outliner-Hierarchie.
+ * Gruppen UND ihre Blatt-Kinder (Elemente) landen in `result` — das
+ * Element->Bone-Mapping (Picking, Outliner-Hierarchie) braucht element.parent.
+ */
 function parentWalk(nodes: OutlinerNode[], parent: string | null, result: Map<string, string | null>, childMap: Map<string, string[]>): void {
   for (const node of nodes) {
     result.set(node.uuid, parent);
     const owned: string[] = [];
     for (const child of node.children) {
       owned.push(child.uuid);
+      // Blatt-Elemente (Cubes) denselben Parent geben wie die Gruppen-Kinder.
+      // Vorher trugen nur Gruppen UUIDs einen Eintrag — element.parent war
+      // dadurch immer null und das Viewport-Picking konnte keinen Bone
+      // auswaehlen (siehe docs/QA_PICKING.md).
+      result.set(child.uuid, node.uuid);
     }
     childMap.set(node.uuid, owned);
     parentWalk(

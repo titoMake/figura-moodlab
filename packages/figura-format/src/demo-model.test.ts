@@ -5,6 +5,7 @@ import {
   parseBbmodel,
   validateExport,
   type JsonObject,
+  type OutlinerNode,
 } from './index.js';
 
 /**
@@ -54,6 +55,30 @@ describe('demo.bbmodel.json (eigenes Demo-Modell, Mission 4)', () => {
     // Schulter-Pivots links/rechts gespiegelt
     expect(byName.get('ArmLeft')!.origin.x).toBe(6);
     expect(byName.get('ArmRight')!.origin.x).toBe(-6);
+  });
+
+  it('Element.parent verweist auf den Bone der outliner-Gruppe (Regression: Klick-Mapping)', () => {
+    const { model } = parseBbmodel(loadDemo());
+    const boneNameByUuid = new Map(model.bones.map((b) => [b.uuid, b.name] as const));
+    // Jedes Demo-Element (Cube) haengt im Outlinger genau an einem Bone:
+    // Torso/Head/ArmLeft/ArmRight/LegLeft/LegRight — je ein Cube pro Bone.
+    const expected = new Map<string, string>();
+    const walk = (nodes: OutlinerNode[]): void => {
+      for (const node of nodes) {
+        for (const child of node.children) {
+          if (child.type === 'group') walk([child]);
+          else expected.set(child.uuid, node.uuid);
+        }
+      }
+    };
+    walk(model.outliner);
+    expect(expected.size).toBe(model.elements.length);
+    for (const element of model.elements) {
+      expect(element.parent, `Element '${element.name}' ohne Parent-Bone`).toBe(expected.get(element.uuid));
+    }
+    const parentNames = [...expected.values()].map((uuid) => boneNameByUuid.get(uuid));
+    expect(parentNames.filter((n): n is string => n !== undefined)).toHaveLength(6);
+    expect([...parentNames].sort()).toEqual(['ArmLeft', 'ArmRight', 'Head', 'LegLeft', 'LegRight', 'Torso']);
   });
 
   it('enthaelt eine eigene, skript-erzeugte Base64-PNG-Textur mit gueltigem PNG-Signatur-Header', () => {
