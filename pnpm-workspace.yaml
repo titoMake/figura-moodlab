@@ -3,3 +3,9 @@ packages:
   - 'apps/*'
 allowBuilds:
   esbuild: true
+minimumReleaseAgeExclude:
+  - domutils@4.2.0
+overrides:
+  # domutils 4.2.0 paetcht GHSA-42h4-gpjh-8xhf und GHSA-67qx-9g9r-35qr (high).
+  # Kette: astro -> svgo -> css-select 6.0.0 -> domutils 3.2.2.
+  domutils: 4.2.0
