@@ -1,0 +1,189 @@
+{
+  "meta": {
+    "startedAt": "2027-01-01T18:55:59.030Z"
+  },
+  "boneCenters": {
+    "total": 164,
+    "withGizmo": 164,
+    "visibleInCanvas": 143
+  },
+  "silhouette": {
+    "canvas": {
+      "w": 1000,
+      "h": 466
+    },
+    "bbox": {
+      "x1": 363,
+      "x2": 601,
+      "y1": 2,
+      "y2": 402
+    }
+  },
+  "grid": {
+    "fit": "3x3 minus Zentrum, 20% Einriss auf Boundingbox der sichtbaren Bone-Zentren",
+    "points": [
+      {
+        "point": "P1",
+        "canvasPx": {
+          "x": 411,
+          "y": 82
+        },
+        "before": "ItemPipe",
+        "selectedBone": "h2",
+        "hierarchySelected": "h2",
+        "hudEqualsHierarchy": true,
+        "gizmoCenter": {
+          "x": 738,
+          "y": 257
+        }
+      },
+      {
+        "point": "P2",
+        "canvasPx": {
+          "x": 482,
+          "y": 82
+        },
+        "before": "h2",
+        "selectedBone": "h2",
+        "hierarchySelected": "h2",
+        "hudEqualsHierarchy": true,
+        "gizmoCenter": {
+          "x": 738,
+          "y": 257
+        }
+      },
+      {
+        "point": "P3",
+        "canvasPx": {
+          "x": 553,
+          "y": 82
+        },
+        "before": "h2",
+        "selectedBone": "h2",
+        "hierarchySelected": "h2",
+        "hudEqualsHierarchy": true,
+        "gizmoCenter": {
+          "x": 738,
+          "y": 257
+        }
+      },
+      {
+        "point": "P4",
+        "canvasPx": {
+          "x": 411,
+          "y": 202
+        },
+        "before": "h2",
+        "selectedBone": "Leftcoat",
+        "hierarchySelected": "Leftcoat",
+        "hudEqualsHierarchy": true,
+        "gizmoCenter": {
+          "x": 721,
+          "y": 297
+        }
+      },
+      {
+        "point": "P5",
+        "canvasPx": {
+          "x": 553,
+          "y": 202
+        },
+        "before": "Leftcoat",
+        "selectedBone": "Rightcoat",
+        "hierarchySelected": "Rightcoat",
+        "hudEqualsHierarchy": true,
+        "gizmoCenter": {
+          "x": 834,
+          "y": 295
+        }
+      },
+      {
+        "point": "P6",
+        "canvasPx": {
+          "x": 411,
+          "y": 322
+        },
+        "before": "Rightcoat",
+        "selectedBone": "Tail4",
+        "hierarchySelected": "Tail4",
+        "hudEqualsHierarchy": true,
+        "gizmoCenter": {
+          "x": 659,
+          "y": 475
+        }
+      },
+      {
+        "point": "P7",
+        "canvasPx": {
+          "x": 482,
+          "y": 322
+        },
+        "before": "Tail4",
+        "selectedBone": "Wetfeetl",
+        "hierarchySelected": "Wetfeetl",
+        "hudEqualsHierarchy": true,
+        "gizmoCenter": {
+          "x": 750,
+          "y": 484
+        }
+      },
+      {
+        "point": "P8",
+        "canvasPx": {
+          "x": 553,
+          "y": 322
+        },
+        "before": "Wetfeetl",
+        "selectedBone": "Wetfeetl",
+        "hierarchySelected": "Wetfeetl",
+        "hudEqualsHierarchy": true,
+        "gizmoCenter": {
+          "x": 750,
+          "y": 484
+        }
+      }
+    ]
+  },
+  "cameraStability": {
+    "headGizmoBefore": {
+      "x": 775,
+      "y": 276
+    },
+    "selectionAfterCanvasClick": "Head",
+    "headGizmoAfter": {
+      "x": 775,
+      "y": 276
+    },
+    "deltaPx": {
+      "x": 0,
+      "y": 0
+    }
+  },
+  "hud": {
+    "fps": "10 fps",
+    "selected": "Head",
+    "error": null,
+    "modes": [
+      {
+        "test": "mode-position",
+        "label": "Position",
+        "pressed": "false",
+        "active": false
+      },
+      {
+        "test": "mode-rotation",
+        "label": "Rotation",
+        "pressed": "true",
+        "active": true
+      },
+      {
+        "test": "mode-scale",
+        "label": "Skalierung",
+        "pressed": "false",
+        "active": false
+      }
+    ],
+    "fpsLater": "11 fps"
+  },
+  "errors": []
+}

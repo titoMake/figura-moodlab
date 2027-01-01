@@ -1,0 +1,466 @@
+{
+  "meta": {
+    "url": "http://localhost:4178/editor",
+    "startedAt": "2027-01-01T18:41:13.465Z",
+    "browser": "chromium (Playwright, trusted events)"
+  },
+  "startup": {
+    "webglOk": true,
+    "canvasSize": {
+      "w": 1000,
+      "h": 466
+    },
+    "hudText": "9 fps",
+    "hudCurrent": null,
+    "hudFps": null,
+    "gizmoScreen": null,
+    "hierarchyMeta": "164 Bones · 340 Elemente",
+    "hierarchyBones": [
+      "Root",
+      "Body",
+      "Nack",
+      "Head",
+      "bone3",
+      "Wet",
+      "LeftSpyglassPivot",
+      "RightSpyglassPivot",
+      "HelmetItemPivot",
+      "HelmetPivot",
+      "Eyes",
+      "REye",
+      "LEye",
+      "Eyelids",
+      "LeftEyelid",
+      "LeftEyelash",
+      "RightEyelid",
+      "RightEyelash",
+      "underlidnUpperlid",
+      "LeftUnderlid",
+      "RightUnderlid",
+      "LeftUnderlid2",
+      "RightUnderlid2",
+      "hair",
+      "Haircrown",
+      "LeftBang",
+      "RightBang",
+      "CenterBang",
+      "front_hair",
+      "f_right_h",
+      "f_right_h2",
+      "f_right_h3",
+      "f_left_h",
+      "f_left_h2",
+      "f_left_h3",
+      "bone",
+      "l_h",
+      "r_h",
+      "bh1",
+      "FallCrown",
+      "flowees",
+      "f1",
+      "f6",
+      "f7",
+      "f3",
+      "f5",
+      "f2",
+      "f4",
+      "Hairpony",
+      "CenterBang2",
+      "front_hair2",
+      "bone4",
+      "l_h2",
+      "r_h2",
+      "bh2",
+      "Pony",
+      "h2",
+      "hairbangs",
+      "Bangs",
+      "bone7",
+      "grr",
+      "grr_1",
+      "healthbraidbraid6",
+      "grr_2",
+      "healthbraidbraid1",
+      "grr_3",
+      "healthbraidbraid2",
+      "grr_4",
+      "healthbraidbraid3",
+      "grr_5",
+      "healthbraidbraid4",
+      "grr_6",
+      "healthbraidbraid5",
+      "grr_7",
+      "bone8",
+      "Bangs_Start",
+      "grrrrr_1",
+      "grrrrr_2",
+      "grrrrr_3",
+      "grrrrr_4",
+      "grrrrr_5",
+      "grrrrr_6",
+      "Backhair",
+      "grrrr_1",
+      "grrr_1",
+      "grrr_2",
+      "grrr_3",
+      "grrrr_2",
+      "grrrr_3",
+      "grrrr_4",
+      "LeftEar",
+      "Blingears",
+      "RightEar",
+      "Horny",
+      "LeftHorn",
+      "LeftHorn2",
+      "RightHorn",
+      "RightHorn2",
+      "Chest",
+      "Breasts2",
+      "hysBoobLeft2",
+      "Left2",
+      "hysBoobRight2",
+      "Right2",
+      "Hips",
+      "Tail",
+      "Tail2",
+      "Tail3",
+      "Tail4",
+      "bone2",
+      "Torso",
+      "dogtags",
+      "tag1",
+      "tag1_2",
+      "tag2",
+      "tag2_2",
+      "Umhangkörper",
+      "Vorn",
+      "Hinten",
+      "corat",
+      "Coat",
+      "Flausch",
+      "Flausch6",
+      "hysBonebone5",
+      "Flausch1",
+      "Flausch2",
+      "Flausch5",
+      "Apronbitsnbobs",
+      "Apron",
+      "vorn2",
+      "hinten2",
+      "Bitsnbobs",
+      "bone9",
+      "RightArm",
+      "RightItemPivot",
+      "L",
+      "Shiiiineyyyyy",
+      "Rightcoat",
+      "RightInnerArm",
+      "RightPIVOTARM",
+      "Bandr",
+      "Right",
+      "Flausch4",
+      "bone10",
+      "LeftArm",
+      "Armbands",
+      "LeftItemPivot",
+      "R",
+      "Leftcoat",
+      "LeftInnerArm",
+      "Bandl",
+      "Left",
+      "bone5",
+      "Flausch3",
+      "bone6",
+      "RightLeg",
+      "TopRightLeg",
+      "BottomRightLeg",
+      "wetfeetr",
+      "LeftLeg",
+      "TopLeftLeg",
+      "BottomLeftLeg",
+      "Wetfeetl",
+      "ItemPipe"
+    ],
+    "hierarchyBoneCount": 164,
+    "title": "MoodLab — Figura Animation Studio",
+    "clipBadge": "once",
+    "durationBadge": "1,042 s",
+    "keyframeBadge": "8 Keyframes",
+    "transformModes": [],
+    "fpsEnd": null
+  },
+  "hierarchyToViewport": {
+    "clickedBone": "Head",
+    "itemIsSelectedClass": "ml-hierarchy__item is-selected",
+    "itemAriaCurrent": "true",
+    "hudCurrent": null,
+    "gizmoScreen": {
+      "x": 775,
+      "y": 276.32018525416106
+    }
+  },
+  "pickingGrid": {
+    "canvasRect": {
+      "w": 1000,
+      "h": 429
+    },
+    "points": [
+      {
+        "point": "P1",
+        "gridPos": "(0.15, 0.15)",
+        "canvasPx": {
+          "x": 150,
+          "y": 64
+        },
+        "before": null,
+        "selectedBone": null,
+        "hierarchySelected": null,
+        "hudMatchesHierarchy": true,
+        "gizmoCenter": null
+      },
+      {
+        "point": "P2",
+        "gridPos": "(0.5, 0.15)",
+        "canvasPx": {
+          "x": 500,
+          "y": 64
+        },
+        "before": null,
+        "selectedBone": null,
+        "hierarchySelected": "h2",
+        "hudMatchesHierarchy": false,
+        "gizmoCenter": {
+          "x": 738,
+          "y": 257
+        }
+      },
+      {
+        "point": "P3",
+        "gridPos": "(0.85, 0.15)",
+        "canvasPx": {
+          "x": 850,
+          "y": 64
+        },
+        "before": null,
+        "selectedBone": null,
+        "hierarchySelected": null,
+        "hudMatchesHierarchy": true,
+        "gizmoCenter": null
+      },
+      {
+        "point": "P4",
+        "gridPos": "(0.15, 0.5)",
+        "canvasPx": {
+          "x": 150,
+          "y": 215
+        },
+        "before": null,
+        "selectedBone": null,
+        "hierarchySelected": null,
+        "hudMatchesHierarchy": true,
+        "gizmoCenter": null
+      },
+      {
+        "point": "P5",
+        "gridPos": "(0.85, 0.5)",
+        "canvasPx": {
+          "x": 850,
+          "y": 215
+        },
+        "before": null,
+        "selectedBone": null,
+        "hierarchySelected": null,
+        "hudMatchesHierarchy": true,
+        "gizmoCenter": null
+      },
+      {
+        "point": "P6",
+        "gridPos": "(0.15, 0.85)",
+        "canvasPx": {
+          "x": 150,
+          "y": 365
+        },
+        "before": null,
+        "selectedBone": null,
+        "hierarchySelected": null,
+        "hudMatchesHierarchy": true,
+        "gizmoCenter": null
+      },
+      {
+        "point": "P7",
+        "gridPos": "(0.5, 0.85)",
+        "canvasPx": {
+          "x": 500,
+          "y": 365
+        },
+        "before": null,
+        "selectedBone": null,
+        "hierarchySelected": "wetfeetr",
+        "hudMatchesHierarchy": false,
+        "gizmoCenter": {
+          "x": 800,
+          "y": 489
+        }
+      },
+      {
+        "point": "P8",
+        "gridPos": "(0.85, 0.85)",
+        "canvasPx": {
+          "x": 850,
+          "y": 365
+        },
+        "before": null,
+        "selectedBone": null,
+        "hierarchySelected": null,
+        "hudMatchesHierarchy": true,
+        "gizmoCenter": null
+      }
+    ]
+  },
+  "backgroundControl": {
+    "canvasPx": {
+      "x": 4,
+      "y": 462
+    },
+    "hudCurrent": null,
+    "hierarchySelected": null,
+    "gizmoScreen": null
+  },
+  "viewportToHierarchy": {
+    "pickedPoints": 0,
+    "syncOk": 0,
+    "details": []
+  },
+  "inspector": {
+    "fields": {
+      "animName": {
+        "value": "test",
+        "type": "text",
+        "step": "",
+        "min": "",
+        "max": ""
+      },
+      "boneSelect": {
+        "value": "aeecd7c6-51a7-ea13-52de-81e95cb683b4",
+        "options": [
+          "Root",
+          "Nack",
+          "Head",
+          "bone3",
+          "Wet",
+          "LeftSpyglassPivot",
+          "RightSpyglassPivot",
+          "Eyes"
+        ],
+        "optionCount": 164
+      },
+      "channels": [
+        {
+          "label": "rotation",
+          "state": "true"
+        },
+        {
+          "label": "position",
+          "state": "false"
+        },
+        {
+          "label": "scale",
+          "state": "false"
+        },
+        {
+          "label": "linear",
+          "state": "true"
+        },
+        {
+          "label": "catmullrom",
+          "state": "false"
+        }
+      ],
+      "timeField": {
+        "value": "0",
+        "type": "number",
+        "step": "0.042",
+        "min": "",
+        "max": ""
+      },
+      "xField": {
+        "value": "0",
+        "type": "number",
+        "step": "0.5",
+        "min": "",
+        "max": ""
+      },
+      "yField": {
+        "value": "0",
+        "type": "number",
+        "step": "0.5",
+        "min": "",
+        "max": ""
+      },
+      "zField": {
+        "value": "0",
+        "type": "number",
+        "step": "0.5",
+        "min": "",
+        "max": ""
+      },
+      "keyframeUuidLine": "keyframe: c6eceaf4-440a-384a-6a23-ee500c0d1b74",
+      "selectedCountLine": "position · 1 ausgewaehlt",
+      "fieldErrors": []
+    },
+    "afterCommitX42": {
+      "xField": {
+        "value": "42",
+        "type": "number",
+        "step": "0.5",
+        "min": "",
+        "max": ""
+      },
+      "markerTitle": "Blingears · position · t=0,000 · linear · 42, 0, 0",
+      "statusLine": "position · 1 ausgewaehlt"
+    },
+    "afterUndo": {
+      "xField": {
+        "value": "0",
+        "type": "number",
+        "step": "0.5",
+        "min": "",
+        "max": ""
+      },
+      "markerTitle": "Blingears · position · t=0,000 · linear · 42, 0, 0",
+      "statusLine": "position · 1 ausgewaehlt"
+    },
+    "invalidInput": {
+      "xField": {
+        "value": "42",
+        "type": "number",
+        "step": "0.5",
+        "min": "",
+        "max": ""
+      },
+      "fieldErrors": [
+        {
+          "field": "X",
+          "message": "Wert (leer) ist keine Zahl — leere Eingabe wird abgelehnt.",
+          "role": "alert"
+        }
+      ],
+      "markerTitleAfterInvalid": "Blingears · position · t=0,000 · linear · 42, 0, 0"
+    }
+  },
+  "gizmoTransform": {
+    "gizmoCenter": {
+      "x": 775,
+      "y": 276
+    },
+    "drag": "30px rechts / 10px unten, 5 Stufen",
+    "playheadBefore": "0,000 / 1,042 s",
+    "keyframeMarkersBefore": 8,
+    "keyframeMarkersAfter": 9,
+    "statusLine": "Keyframe Head / rotation bei 0.000 s angelegt.",
+    "inspectorAfter": {
+      "x": "0"
+    }
+  },
+  "errors": []
+}
