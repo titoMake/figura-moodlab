@@ -20,6 +20,7 @@ import {
   serializeBbmodelJson,
   validateExport,
   type JsonObject,
+  type OutlinerNode,
 } from './index.js';
 
 const SOURCE_PATH = new URL('../data/source-model.json', import.meta.url);
@@ -42,6 +43,32 @@ describe('parseBbmodel mit echtem source-model.json', () => {
     expect(model.meta['model_format']).toBe('figura');
     // Rohdaten bleiben vollstaendig erhalten
     expect(Object.keys(raw).sort()).toEqual(Object.keys(loadRaw()).sort());
+  });
+
+  it('Element.parent verweist auf den Bone der outliner-Gruppe (Regression: Pick-Mapping brauchte element.parent)', () => {
+    const { model } = loadParsed();
+    // Erwartete Element->Bone-Map aus der outliner-Hierarchie ableiten:
+    // jedes Blatt (String-UUID) haengt genau an einer Gruppe.
+    const expected = new Map<string, string>();
+    const walk = (nodes: OutlinerNode[]): void => {
+      for (const node of nodes) {
+        for (const child of node.children) {
+          if (child.type === 'group') walk([child]);
+          else expected.set(child.uuid, node.uuid);
+        }
+      }
+    };
+    walk(model.outliner);
+    // Jedes der 340 Elemente ist genau ein Outliner-Blattknoten und traegt
+    // den zugehoerigen Bone als Parent. Vor dem Fix war element.parent
+    // fuer ALLE Elemente null -> leeres Element->Bone-Mapping im Viewport.
+    expect(expected.size).toBe(model.elements.length);
+    for (const element of model.elements) {
+      expect(element.parent, `Element '${element.name}' (${element.uuid}) ohne Parent-Bone`).toBe(expected.get(element.uuid));
+    }
+    for (const parentUuid of expected.values()) {
+      expect(model.bonesByUuid[parentUuid], `Parent ${parentUuid} ist kein bekannter Bone`).toBeDefined();
+    }
   });
 
   it('enthaelt das Mood-Set (Fearbase/Tensebase/Happybase/Annoybase/Exhaustbase/Energybase) und glare*', () => {

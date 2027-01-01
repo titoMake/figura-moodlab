@@ -34,13 +34,16 @@ describe('demoModel (BLOCKER 04)', () => {
     expect(byName.get('Torso')?.childBoneUuids).toHaveLength(5);
   });
 
-  it('buildElementToBoneMap ordnet nur Bone-UUIDs zu', () => {
+  it('buildElementToBoneMap mappt ALLE 6 Demo-Elemente auf ihren Bone (Regression: leere Map brach die Klick-Auswahl)', () => {
     const model = getDemoModel().model;
     expect(model.elements).toHaveLength(6);
     const map = buildElementToBoneMap(model);
-    const boneUuids = new Set(model.bones.map((b) => b.uuid));
-    for (const boneUuid of map.values()) {
-      expect(boneUuids.has(boneUuid)).toBe(true);
-    }
+    // Regression: element.parent war im Parser immer null, daher war die
+    // Map leer und jeder Viewport-Klick wahlte null (kein Bone).
+    expect(map.size).toBe(6);
+    const boneName = new Map(model.bones.map((b) => [b.uuid, b.name] as const));
+    const parentNames = [...map.values()].map((uuid) => boneName.get(uuid));
+    expect(parentNames.filter((n): n is string => n !== undefined)).toHaveLength(6);
+    expect([...parentNames].sort()).toEqual(['ArmLeft', 'ArmRight', 'Head', 'LegLeft', 'LegRight', 'Torso']);
   });
 });
